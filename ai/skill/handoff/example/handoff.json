@@ -1,0 +1,96 @@
+{
+  "title": "Synthetic photo-z handoff",
+  "generated_at": "2026-11-30T18:00:00+03:00",
+  "audience": "next reviewing agent",
+  "purpose": "Verify one saved synthetic result without fitting a model",
+  "project_root": ".",
+  "summary": [
+    "A saved synthetic prediction is available",
+    "No scientific quality claim is made"
+  ],
+  "sections": [
+    {
+      "title": "1. Current state",
+      "body": "The prediction and its small evidence report are preserved. This is a generator example, not a scientific experiment."
+    },
+    {
+      "title": "2. Review method",
+      "body": "Check the evidence hash and rerun only the unit tests. Do not start a fit or download."
+    }
+  ],
+  "artifacts": {
+    "synthetic_report": {
+      "path": "evidence/report.md",
+      "sha256": "5fbfb313b1a64288ea292d310c7923eda51682ac7c5084923dcf257cdb253147"
+    },
+    "dialogue_dump": {
+      "path": "dialogue.jsonl",
+      "sha256": "361ae54dd60993be38489cd38117c4b82b78e9ed3bd18aa3e47744370e7a9333"
+    }
+  },
+  "experiments": [
+    {
+      "name": "synthetic saved prediction",
+      "status": "COMPLETE",
+      "run_path": "example/synthetic-run",
+      "recipe": "frozen synthetic prediction, no fitting",
+      "result": "saved evidence only; no scientific quality claim",
+      "reuse": "read the saved evidence",
+      "do_not_repeat": true,
+      "evidence": ["synthetic_report"]
+    }
+  ],
+  "data_assets": [
+    {
+      "name": "synthetic evidence table",
+      "status": "VERIFIED",
+      "location": "example/evidence",
+      "coverage": "one tiny report",
+      "notes": "no calibrated images or large arrays",
+      "evidence": ["synthetic_report"]
+    }
+  ],
+  "source_map": [
+    {
+      "path": "evidence/report.md",
+      "role": "synthetic evidence source",
+      "location": "project",
+      "sha256": "5fbfb313b1a64288ea292d310c7923eda51682ac7c5084923dcf257cdb253147"
+    }
+  ],
+  "operations": {
+    "active_background_tasks": 0,
+    "own_workers": [],
+    "server_paths": ["not used in synthetic example"],
+    "pending": ["None"],
+    "notes": ["no background workers or large payloads"]
+  },
+  "chronology": [
+    {
+      "date": "2026-11-30",
+      "event": "synthetic evidence prepared and hashed",
+      "evidence": ["synthetic_report"]
+    }
+  ],
+  "dialogue": {
+    "artifact": "dialogue_dump",
+    "events": 1,
+    "redactions": 0,
+    "coverage": "complete synthetic dialogue record"
+  },
+  "verification": [
+    {
+      "name": "synthetic evidence",
+      "status": "PASS",
+      "evidence": "The report exists and its SHA256 is checked by the builder"
+    }
+  ],
+  "constraints": [
+    "Do not treat synthetic data as a scientific result",
+    "Do not modify the saved evidence"
+  ],
+  "next_actions": [
+    "Read the generated HANDOFF.md",
+    "Run the behavioral tests"
+  ]
+}
