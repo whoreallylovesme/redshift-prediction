@@ -2,7 +2,7 @@
   "status": "REVIEW_HANDOFF_SKILL_READY",
   "created_at": "2026-11-30T17:35:47+03:00",
   "skill": "euclid_q1_review_handoff",
-  "entrypoint": "ai/skills/euclid_q1_review_handoff/SKILL.md",
+  "entrypoint": "ai/skill/handoff/SKILL.md",
   "artifact_root": "/Users/erkinkadyrov/Desktop/mash/astro",
   "artifact_root_note": "Relative runs/... paths resolve against the main checkout, not the worktree containing this skill",
   "summary": {
