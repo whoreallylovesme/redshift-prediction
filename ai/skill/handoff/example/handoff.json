@@ -1,0 +1,42 @@
+{
+  "title": "Synthetic photo-z handoff",
+  "generated_at": "2026-11-30T18:00:00+03:00",
+  "audience": "next reviewing agent",
+  "purpose": "Verify one saved synthetic result without fitting a model",
+  "project_root": ".",
+  "summary": [
+    "A saved synthetic prediction is available",
+    "No scientific quality claim is made"
+  ],
+  "sections": [
+    {
+      "title": "1. Current state",
+      "body": "The prediction and its small evidence report are preserved. This is a generator example, not a scientific experiment."
+    },
+    {
+      "title": "2. Review method",
+      "body": "Check the evidence hash and rerun only the unit tests. Do not start a fit or download."
+    }
+  ],
+  "artifacts": {
+    "synthetic_report": {
+      "path": "evidence/report.md",
+      "sha256": "5fbfb313b1a64288ea292d310c7923eda51682ac7c5084923dcf257cdb253147"
+    }
+  },
+  "verification": [
+    {
+      "name": "synthetic evidence",
+      "status": "PASS",
+      "evidence": "The report exists and its SHA256 is checked by the builder"
+    }
+  ],
+  "constraints": [
+    "Do not treat synthetic data as a scientific result",
+    "Do not modify the saved evidence"
+  ],
+  "next_actions": [
+    "Read the generated HANDOFF.md",
+    "Run the behavioral tests"
+  ]
+}
