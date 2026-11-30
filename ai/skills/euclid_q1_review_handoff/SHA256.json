@@ -1,0 +1,75 @@
+{
+  "status": "REVIEW_HANDOFF_SHA256_COMPUTED",
+  "entrypoint_sha256": {
+    "SKILL.md": {
+      "bytes": 25533,
+      "sha256": "4ed3634459b9093311c9f13a1dcadc4c4437363d30e12c68083cf59ebb8d9b11"
+    },
+    "MANIFEST.json": {
+      "bytes": 8872,
+      "sha256": "ba50e879ed1f6c3829c9c406e29dbfde45af73a75bd78b049182f5549d68ad5e"
+    }
+  },
+  "artifact_map": {
+    "best_N_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/high_z2_calibrated_report_v1/REPORT_RU.md",
+      "sha256": "b37415636d7cd4480b7dcdbedf06e298ce8d94e84880acf4ba8ca17e455e9d6f"
+    },
+    "best_internal_ensemble_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/highz_final50_ensemble_v1/report_v2/REPORT_RU.md",
+      "sha256": "d583518e0965251debb70d9ed9823f1d8ce0558f5d9689a5a7ee862759254f9e"
+    },
+    "final50_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/final_report_v1/REPORT_RU.md",
+      "sha256": "950f339aacd25cdd473d591680bb6a199115bdcf112f1ccde9158b4fc6045a9c"
+    },
+    "joint_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/joint_report_v1/REPORT_RU.md",
+      "sha256": "5f4c6d0e9072521dad8a690951779a453e77b2fe70bc13a751e8a0d52f7fc521"
+    },
+    "final50_calibration_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/calibration_report_v1/REPORT_RU.md",
+      "sha256": "2e9c7013f3aaea9ea337dec05bca8ff19c28795051eaf7527c1b14fabca5050a"
+    },
+    "band_table_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/band_table_v1/REPORT_RU.md",
+      "sha256": "1b12f1ba61f854be7626d8474b21f44d41cc9e251b40d09cbb43408a27c133de"
+    },
+    "band_table_independent_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/band_table_independent_audit_v1/results_v1/REPORT_RU.md",
+      "sha256": "b30bb50ce649252a838fb4a7eddef10cce39ea7572b5725bc9c1ea72961f6a8d"
+    },
+    "catboost_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/catboost_native2d_v1/REPORT_RU.md",
+      "sha256": "f76186d5599c69e056db284a8aa9cf89458307103b77609c082ff3317d3f6c80"
+    },
+    "catboost_independent_audit_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/catboost_native2d_independent_audit_v1/results_v1/REPORT_RU.md",
+      "sha256": "c4ac626b56c8898d1313ead695ac0713db1a44bd40ebefd4a1afa173701cd63a"
+    },
+    "classical_consolidated_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/classical_native2d_independent_audit_v1/REPORT_RU.md",
+      "sha256": "f7adf9df80eaf145912f6469e8b7299ac224e38e32f391ffc3d2b54058265bbc"
+    },
+    "nonlinear_calibration_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/highz_nonlinear_calibration_v1/report_v1/REPORT_RU.md",
+      "sha256": "34607319acfb4e7b87a9ebf66d46ed1a533e1797302e2b8948526b1309d73dc6"
+    },
+    "outlier_gate_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/highz_outlier_gate_v1/report_v1/REPORT_RU.md",
+      "sha256": "4236c87958851023a38b59b87e02378af66bc37aa8741914e1753461ef8eb479"
+    },
+    "isotonic_calibration_report": {
+      "path": "runs/euclid_q1_tabpfn_champion_expansion_2026_11_25/highz_isotonic_calibration_v1/report_v1/REPORT_RU.md",
+      "sha256": "b023cdf9f6557ee40a09a5986aee17a0a14888a0a301df0e4941eb480718f60b"
+    },
+    "dataset_5m_report": {
+      "path": "runs/euclid_q1_dataset_5m_2026_11_22/REPORT_RU.md",
+      "sha256": "a6b8fa43905d9ff75b6a4122a7fde17d807b4e16134306db32d3f90233beeec9"
+    },
+    "strong_allfields_report": {
+      "path": "runs/euclid_q1_strong_allfields_2026_11_22/REPORT_RU.md",
+      "sha256": "911d6c836fc5e1943cf577cdd396b957b1dba29d0c18dfaac7549e047c6d17c2"
+    }
+  }
+}
