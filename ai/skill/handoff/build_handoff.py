@@ -1,4 +1,3 @@
-import argparse
 import hashlib
 import json
 import os
@@ -6,6 +5,8 @@ import re
 import tempfile
 from pathlib import Path
 from typing import Any, cast
+
+import click
 
 
 class HandoffError(ValueError):
@@ -207,18 +208,34 @@ def build_handoff(input_path: Path, output_path: Path, receipt_path: Path) -> di
     return receipt
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Build a verified HANDOFF.md from a JSON manifest")
-    parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--receipt", type=Path, required=True)
-    args = parser.parse_args()
+@click.command(no_args_is_help=True, help="Build a verified HANDOFF.md from a JSON manifest")
+@click.option(
+    "--input",
+    "input_path",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    required=True,
+    help="Input JSON manifest",
+)
+@click.option(
+    "--output",
+    "output_path",
+    type=click.Path(dir_okay=False, path_type=Path),
+    required=True,
+    help="Output HANDOFF.md",
+)
+@click.option(
+    "--receipt",
+    "receipt_path",
+    type=click.Path(dir_okay=False, path_type=Path),
+    required=True,
+    help="Output SHA256 receipt",
+)
+def main(input_path: Path, output_path: Path, receipt_path: Path) -> None:
     try:
-        build_handoff(args.input, args.output, args.receipt)
+        build_handoff(input_path, output_path, receipt_path)
     except HandoffError as exc:
-        parser.error(str(exc))
-    return 0
+        raise click.ClickException(str(exc)) from exc
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

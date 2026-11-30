@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from typing import Any, cast
 
+import click
+
 SKILL_ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(SKILL_ROOT))
 builder = importlib.import_module("build_handoff")
@@ -122,6 +124,9 @@ class HandoffBuilderTests(unittest.TestCase):
         with self.assertRaisesRegex(builder.HandoffError, "next_actions"):
             self.build()
         self.assertFalse(self.output_path.exists())
+
+    def test_main_is_click_command(self) -> None:
+        self.assertIsInstance(builder.main, click.Command)
 
     def test_cli_end_to_end(self) -> None:
         self.write_input(self.manifest())
