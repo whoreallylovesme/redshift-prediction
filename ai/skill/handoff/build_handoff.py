@@ -14,7 +14,11 @@ class HandoffError(ValueError):
 
 
 def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def as_object(value: Any, name: str) -> dict[str, Any]:
@@ -80,6 +84,124 @@ def validate_verification(value: Any) -> tuple[list[Any], bool]:
     return checks, all_passed
 
 
+def as_nonnegative_int(value: Any, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise HandoffError(f"{name} must be a non-negative integer")
+    return cast(int, value)
+
+
+def validate_evidence(
+    value: Any, artifacts: dict[str, Any], name: str, allow_empty: bool
+) -> list[str]:
+    if not isinstance(value, list) or (not value and not allow_empty):
+        raise HandoffError(f"{name} must be a non-empty evidence list")
+    evidence = [as_string(item, f"{name}[{index}]") for index, item in enumerate(value)]
+    for artifact in evidence:
+        if artifact not in artifacts:
+            raise HandoffError(f"{name} references unknown artifact {artifact}")
+    return evidence
+
+
+def validate_experiments(value: Any, artifacts: dict[str, Any]) -> list[Any]:
+    experiments = as_list(value, "experiments")
+    closed = {"COMPLETE", "PARTIAL", "FAILED", "NEGATIVE"}
+    allowed = closed | {"READY", "PENDING", "NOT_RUN"}
+    for index, raw_experiment in enumerate(experiments):
+        name = f"experiments[{index}]"
+        experiment = as_object(raw_experiment, name)
+        experiment_name = as_string(experiment.get("name"), f"{name}.name")
+        status = as_string(experiment.get("status"), f"{name}.status")
+        if status not in allowed:
+            raise HandoffError(f"unsupported experiment status: {status}")
+        for field in ("run_path", "recipe", "result", "reuse"):
+            as_string(experiment.get(field), f"{name}.{field}")
+        do_not_repeat = experiment.get("do_not_repeat")
+        if not isinstance(do_not_repeat, bool):
+            raise HandoffError(f"{name}.do_not_repeat must be boolean")
+        if status in closed and not do_not_repeat:
+            raise HandoffError(f"{experiment_name}: closed experiment requires do_not_repeat=true")
+        evidence = validate_evidence(
+            experiment.get("evidence"),
+            artifacts,
+            f"{name}.evidence",
+            status in {"PENDING", "NOT_RUN"},
+        )
+        if status in closed and not evidence:
+            raise HandoffError(f"{experiment_name}: closed experiment requires evidence")
+    return experiments
+
+
+def validate_data_assets(value: Any, artifacts: dict[str, Any]) -> list[Any]:
+    assets = as_list(value, "data_assets")
+    for index, raw_asset in enumerate(assets):
+        name = f"data_assets[{index}]"
+        asset = as_object(raw_asset, name)
+        for field in ("name", "status", "location", "coverage", "notes"):
+            as_string(asset.get(field), f"{name}.{field}")
+        validate_evidence(asset.get("evidence"), artifacts, f"{name}.evidence", False)
+    return assets
+
+
+def validate_source_map(value: Any, project_root: Path) -> list[Any]:
+    sources = as_list(value, "source_map")
+    for index, raw_source in enumerate(sources):
+        name = f"source_map[{index}]"
+        source = as_object(raw_source, name)
+        path_value = as_string(source.get("path"), f"{name}.path")
+        as_string(source.get("role"), f"{name}.role")
+        location = as_string(source.get("location"), f"{name}.location")
+        if location == "server":
+            continue
+        relative = Path(path_value)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise HandoffError(f"{name} is outside project root")
+        path = (project_root / relative).resolve()
+        if not path.is_relative_to(project_root) or not path.is_file():
+            raise HandoffError(f"{name} is outside project root or missing")
+        expected = as_string(source.get("sha256"), f"{name}.sha256")
+        actual = sha256_file(path)
+        if actual != expected:
+            raise HandoffError(f"{name} sha256 mismatch: {actual} != {expected}")
+    return sources
+
+
+def validate_operations(value: Any) -> dict[str, Any]:
+    operations = as_object(value, "operations")
+    as_nonnegative_int(
+        operations.get("active_background_tasks"), "operations.active_background_tasks"
+    )
+    workers = operations.get("own_workers")
+    if not isinstance(workers, list):
+        raise HandoffError("operations.own_workers must be a list")
+    for index, worker in enumerate(workers):
+        as_string(worker, f"operations.own_workers[{index}]")
+    for field in ("server_paths", "pending", "notes"):
+        string_list(operations.get(field), f"operations.{field}")
+    return operations
+
+
+def validate_chronology(value: Any, artifacts: dict[str, Any]) -> list[Any]:
+    events = as_list(value, "chronology")
+    for index, raw_event in enumerate(events):
+        name = f"chronology[{index}]"
+        event = as_object(raw_event, name)
+        as_string(event.get("date"), f"{name}.date")
+        as_string(event.get("event"), f"{name}.event")
+        validate_evidence(event.get("evidence"), artifacts, f"{name}.evidence", False)
+    return events
+
+
+def validate_dialogue(value: Any, artifacts: dict[str, Any]) -> dict[str, Any]:
+    dialogue = as_object(value, "dialogue")
+    artifact = as_string(dialogue.get("artifact"), "dialogue.artifact")
+    if artifact not in artifacts:
+        raise HandoffError(f"dialogue references unknown artifact {artifact}")
+    as_nonnegative_int(dialogue.get("events"), "dialogue.events")
+    as_nonnegative_int(dialogue.get("redactions"), "dialogue.redactions")
+    as_string(dialogue.get("coverage"), "dialogue.coverage")
+    return dialogue
+
+
 def validate_manifest(
     manifest: dict[str, Any], input_path: Path
 ) -> tuple[Path, dict[str, Any], bool]:
@@ -92,6 +214,12 @@ def validate_manifest(
         "summary",
         "sections",
         "artifacts",
+        "experiments",
+        "data_assets",
+        "source_map",
+        "operations",
+        "chronology",
+        "dialogue",
         "verification",
         "constraints",
         "next_actions",
@@ -114,8 +242,87 @@ def validate_manifest(
     if not project_root.is_dir():
         raise HandoffError("project_root must be an existing directory")
     artifacts = validate_artifacts(manifest["artifacts"], project_root)
+    validate_experiments(manifest["experiments"], artifacts)
+    validate_data_assets(manifest["data_assets"], artifacts)
+    validate_source_map(manifest["source_map"], project_root)
+    validate_operations(manifest["operations"])
+    validate_chronology(manifest["chronology"], artifacts)
+    validate_dialogue(manifest["dialogue"], artifacts)
     _, all_passed = validate_verification(manifest["verification"])
     return project_root, artifacts, all_passed
+
+
+def render_experiments(manifest: dict[str, Any]) -> str:
+    blocks = []
+    for index, raw_experiment in enumerate(as_list(manifest["experiments"], "experiments")):
+        experiment = as_object(raw_experiment, f"experiments[{index}]")
+        evidence = ", ".join(f"`{item}`" for item in experiment["evidence"])
+        blocks.append(
+            f"### {experiment['name']}\n\n"
+            f"- status: **{experiment['status']}**\n"
+            f"- run: `{experiment['run_path']}`\n"
+            f"- recipe: {experiment['recipe']}\n"
+            f"- result: {experiment['result']}\n"
+            f"- reuse: {experiment['reuse']}\n"
+            f"- do_not_repeat={str(experiment['do_not_repeat']).lower()}\n"
+            f"- evidence: {evidence}"
+        )
+    return "\n\n".join(blocks)
+
+
+def render_data_assets(manifest: dict[str, Any]) -> str:
+    blocks = []
+    for index, raw_asset in enumerate(as_list(manifest["data_assets"], "data_assets")):
+        asset = as_object(raw_asset, f"data_assets[{index}]")
+        evidence = ", ".join(f"`{item}`" for item in asset["evidence"])
+        blocks.append(
+            f"### {asset['name']}\n\n"
+            f"- status: **{asset['status']}**\n"
+            f"- location: `{asset['location']}`\n"
+            f"- coverage: {asset['coverage']}\n"
+            f"- notes: {asset['notes']}\n"
+            f"- evidence: {evidence}"
+        )
+    return "\n\n".join(blocks)
+
+
+def render_source_map(manifest: dict[str, Any]) -> str:
+    lines = []
+    for index, raw_source in enumerate(as_list(manifest["source_map"], "source_map")):
+        source = as_object(raw_source, f"source_map[{index}]")
+        sha = source.get("sha256", "not locally replayed")
+        lines.append(
+            f"- `{source['path']}` — {source['role']}; location=`{source['location']}`; "
+            f"SHA256 `{sha}`"
+        )
+    return "\n".join(lines)
+
+
+def render_operations(manifest: dict[str, Any]) -> str:
+    serialized = json.dumps(manifest["operations"], ensure_ascii=False, indent=2, sort_keys=True)
+    return f"```json\n{serialized}\n```"
+
+
+def render_chronology(manifest: dict[str, Any]) -> str:
+    lines = []
+    for index, raw_event in enumerate(as_list(manifest["chronology"], "chronology")):
+        event = as_object(raw_event, f"chronology[{index}]")
+        evidence = ", ".join(f"`{item}`" for item in event["evidence"])
+        lines.append(f"- **{event['date']}** — {event['event']} Evidence: {evidence}")
+    return "\n".join(lines)
+
+
+def render_dialogue(manifest: dict[str, Any], artifacts: dict[str, Any]) -> str:
+    dialogue = as_object(manifest["dialogue"], "dialogue")
+    artifact = artifacts[dialogue["artifact"]]
+    return (
+        f"- artifact: `{dialogue['artifact']}`\n"
+        f"- path: `{artifact['path']}`\n"
+        f"- SHA256: `{artifact['sha256']}`\n"
+        f"- events/records: {dialogue['events']}\n"
+        f"- redactions: {dialogue['redactions']}\n"
+        f"- coverage: {dialogue['coverage']}"
+    )
 
 
 def render_handoff(manifest: dict[str, Any], artifacts: dict[str, Any], template: str) -> str:
@@ -150,6 +357,12 @@ def render_handoff(manifest: dict[str, Any], artifacts: dict[str, Any], template
         "PROJECT_ROOT": as_string(manifest["project_root"], "project_root"),
         "SUMMARY": summary,
         "SECTIONS": sections,
+        "EXPERIMENTS": render_experiments(manifest),
+        "DATA_ASSETS": render_data_assets(manifest),
+        "SOURCE_MAP": render_source_map(manifest),
+        "OPERATIONS": render_operations(manifest),
+        "CHRONOLOGY": render_chronology(manifest),
+        "DIALOGUE": render_dialogue(manifest, artifacts),
         "ARTIFACTS": artifact_lines,
         "VERIFICATION": verification_lines,
         "CONSTRAINTS": constraints,
@@ -203,6 +416,13 @@ def build_handoff(input_path: Path, output_path: Path, receipt_path: Path) -> di
             "sha256": sha256_file(output_path),
         },
         "artifact_map": artifacts,
+        "dialogue": manifest["dialogue"],
+        "counts": {
+            "experiments": len(manifest["experiments"]),
+            "data_assets": len(manifest["data_assets"]),
+            "source_map": len(manifest["source_map"]),
+            "chronology": len(manifest["chronology"]),
+        },
     }
     atomic_write(receipt_path, json.dumps(receipt, ensure_ascii=False, indent=2) + "\n")
     return receipt

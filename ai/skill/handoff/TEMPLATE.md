@@ -13,6 +13,30 @@ Project root: {{PROJECT_ROOT}}
 {{SUMMARY}}
 
 {{SECTIONS}}
+## Experiment registry
+
+{{EXPERIMENTS}}
+
+## Data assets
+
+{{DATA_ASSETS}}
+
+## Source map
+
+{{SOURCE_MAP}}
+
+## Operational state
+
+{{OPERATIONS}}
+
+## Chronology
+
+{{CHRONOLOGY}}
+
+## Dialogue archive
+
+{{DIALOGUE}}
+
 ## Artifact index
 
 {{ARTIFACTS}}

@@ -1,42 +1,58 @@
 ---
 name: handoff
-description: Use when preparing a project handoff for another agent, especially when a static report must not be mistaken for a reusable skill.
+description: Use when preparing a complete project handoff for another agent, especially when prior experiments must not be repeated or a static report could be mistaken for a reusable skill.
 ---
 
 # Handoff
 
 ## Overview
 
-Скилл — это переиспользуемая процедура и инструмент сборки. `HANDOFF.md` — отдельный результат её применения к конкретному проекту. Статический отчёт, переименованный в `SKILL.md`, скиллом не является.
+Скилл — переиспользуемая процедура и инструменты сборки. `HANDOFF.md`, `DIALOGUE.jsonl` и receipts — отдельные результаты применения. Статический отчёт, переименованный в `SKILL.md`, скиллом не является.
+
+Цель — передать не только выводы, а всё операционное состояние: каждый эксперимент, данные, исходники, failures, хронологию и полный sanitized диалог. Следующий агент обязан понимать, что уже закрыто и что нельзя повторять.
 
 ## When to use
 
-- Нужно передать другому агенту текущее состояние, доказательства, ограничения и следующий шаг.
-- Есть результаты нескольких экспериментов, receipts и независимые проверки.
-- Нужен воспроизводимый handoff с SHA256, а не пересказ отчёта по памяти.
+- Нужна полная передача работы другому агенту без повторения fits/downloads.
+- Есть несколько runs, positive/negative results, receipts и независимые проверки.
+- Требуются воспроизводимый handoff, artifact hashes и архив диалога.
 
-Не использовать для научного отчёта или презентации: они могут быть evidence, но не заменяют operational handoff.
+Не использовать вместо научного отчёта или презентации: они становятся evidence внутри handoff.
 
 ## Required contract
 
-Пакет скилла содержит эту инструкцию, `TEMPLATE.md`, `build_handoff.py`, synthetic example и behavioral-тесты. Результат применения содержит отдельные `HANDOFF.md` и `SHA256.json` и не подменяет файлы скилла.
+Пакет содержит `TEMPLATE.md`, `build_handoff.py`, `export_dialogue.py`, synthetic example и behavioral-тесты.
 
-Входной JSON обязан включать:
+Manifest обязан содержать:
 
-- `title`, `generated_at`, `audience`, `purpose`, `project_root`;
-- `summary` и произвольные `sections` с текущим состоянием, методами и ограничениями выводов;
-- `artifacts` с относительными путями и SHA256 первичных reports/audits;
-- `verification` со статусами `PASS`, `FAIL`, `BLOCKED` или `UNKNOWN` и evidence;
-- `constraints` и `next_actions` для следующего агента.
+- `title`, `generated_at`, `audience`, `purpose`, `project_root`, `summary`, `sections`;
+- `artifacts` с относительными путями и SHA256 первичных reports/audits/dialogue;
+- `experiments`: name, status, run_path, recipe, result, reuse, do_not_repeat, evidence;
+- `data_assets`: location, фактическое coverage, ограничения и evidence;
+- `source_map`: entry points и их роли, location и SHA для локальных источников;
+- `operations`: active tasks, own workers, server paths, pending и notes;
+- `chronology`: даты решений/переходов и evidence;
+- `dialogue`: artifact, число records/redactions и фактический coverage;
+- `verification`, `constraints`, `next_actions`.
 
-`project_root` может быть абсолютным или относительным к manifest. Artifact paths должны оставаться внутри него. Незавершённые или failed проверки сохраняются и приводят к статусу `HANDOFF_GENERATED_WITH_UNVERIFIED_ITEMS`, а не к фиктивному PASS.
+Для `COMPLETE`, `PARTIAL`, `FAILED` и `NEGATIVE` обязательны `do_not_repeat=true` и первичное evidence. Для `PENDING`/`NOT_RUN` evidence может отсутствовать. Нельзя заменять отсутствие результата выдуманным PASS. Unknown записывается явно.
 
 ## Procedure
 
-1. Зафиксировать, что следующий агент должен проверить или продолжить, что уже закрыто и что нельзя повторять.
-2. Собрать первичные reports/audits. Сохранить отрицательные результаты, development-ограничения и failed receipts. Не повторять дорогие fits/downloads ради оформления.
-3. Заполнить manifest по `example/handoff.json`. Числа брать из первичных артефактов, а не из памяти.
-4. Выполнить:
+1. Зафиксировать цель передачи и проверить планы: выполнено, частично, pending. Составить реестр всех runs и запретов на повтор.
+2. Собрать фактическое состояние данных и источников. Разделять raw14, native images, calibrated images, labels и usable model coverage. Сохранить failures и negative results.
+3. Экспортировать полный диалог с redaction:
+
+```bash
+python ai/skill/handoff/export_dialogue.py \
+  --input <session/wire.jsonl> \
+  --output <work/DIALOGUE.jsonl> \
+  --receipt <work/DIALOGUE_RECEIPT.json>
+```
+
+Exporter сохраняет `context.append_message`, `context.append_loop_event`, compaction/undo/clear и пропускает bookkeeping. Проверить receipt и отсутствие secrets до передачи. Полный дамп не публиковать без отдельного privacy review.
+4. Заполнить manifest по `example/handoff.json`. Числа брать только из первичных артефактов и свежих read-only checks.
+5. Собрать handoff:
 
 ```bash
 python ai/skill/handoff/build_handoff.py \
@@ -45,22 +61,24 @@ python ai/skill/handoff/build_handoff.py \
   --receipt <work/SHA256.json>
 ```
 
-5. Повторить команду и проверить побайтовую идентичность. Сверить SHA256 артефактов и выхода, прочитать итоговый `HANDOFF.md` как следующий агент.
+6. Повторить обе команды и проверить побайтовую идентичность. Сверить SHA всех artifacts/dialogue/output, прочитать handoff как следующий агент и составить список возможных повторов, которые теперь закрыты.
 
 ## Quick reference
 
 | Проверка | Команда |
 |---|---|
-| Behavioral-тесты | `python -m unittest discover -s ai/skill/handoff/tests -p 'test_*.py' -v` |
-| Synthetic example | Запустить builder для `example/handoff.json` в новый output |
-| Полный diff | Проверить, что в PR есть generator/template/tests, а не только отчёт |
+| Все behavioral-тесты | `python -m unittest discover -s ai/skill/handoff/tests -p 'test_*.py' -v` |
+| Synthetic example | Запустить exporter/builder для example в новый output |
+| Полнота | Проверить Experiment registry, Data assets, Source map, Operations, Chronology и Dialogue archive |
+| Anti-repeat | Для каждого закрытого эксперимента есть evidence и `do_not_repeat=true` |
 
 ## Common mistakes
 
 | Ошибка | Исправление |
 |---|---|
-| Готовый отчёт помещён в `SKILL.md` | Вернуть в `SKILL.md` переиспользуемую процедуру, отчёт формировать отдельно |
-| В handoff только успехи | Добавить negative results, ограничения и статусы непроверенного |
+| Готовый отчёт помещён в `SKILL.md` | Вернуть переиспользуемую процедуру, отчёт формировать отдельно |
+| Перечислены только лучшие результаты | Добавить все runs, failures, negative results и pending |
+| Следующий агент может повторить fit | Заполнить run_path/reuse/evidence и `do_not_repeat=true` |
+| Raw/native data выданы за calibrated coverage | Разделить состояния каждого data asset |
+| Дамп содержит credentials | Не передавать его; проверить redaction receipt и повторить privacy review |
 | Пути ведут за `project_root` | Исправить manifest; builder обязан отклонить их |
-| SHA записан без readback | Пересчитать SHA файлов и выхода через builder |
-| Скилл нельзя применить к другому проекту | Убрать предметные данные из generator и вынести их в manifest |

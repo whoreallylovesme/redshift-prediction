@@ -27,6 +27,11 @@ class HandoffBuilderTests(unittest.TestCase):
         self.input_path = self.root / "handoff.json"
         self.output_path = self.root / "out/HANDOFF.md"
         self.receipt_path = self.root / "out/SHA256.json"
+        self.dialogue_path = self.project / "dialogue.jsonl"
+        self.dialogue_path.write_text(
+            json.dumps({"role": "user", "text": "synthetic dialogue"}) + "\n",
+            encoding="utf-8",
+        )
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -47,7 +52,61 @@ class HandoffBuilderTests(unittest.TestCase):
                 "result_report": {
                     "path": "reports/result.md",
                     "sha256": hashlib.sha256(self.evidence.read_bytes()).hexdigest(),
+                },
+                "dialogue_dump": {
+                    "path": "dialogue.jsonl",
+                    "sha256": hashlib.sha256(self.dialogue_path.read_bytes()).hexdigest(),
+                },
+            },
+            "experiments": [
+                {
+                    "name": "saved synthetic fit",
+                    "status": "COMPLETE",
+                    "run_path": "runs/synthetic",
+                    "recipe": "saved fixed recipe",
+                    "result": "negative result retained",
+                    "reuse": "use saved predictions",
+                    "do_not_repeat": True,
+                    "evidence": ["result_report"],
                 }
+            ],
+            "data_assets": [
+                {
+                    "name": "synthetic table",
+                    "status": "VERIFIED",
+                    "location": "server-only",
+                    "coverage": "four synthetic rows",
+                    "notes": "no calibrated images",
+                    "evidence": ["result_report"],
+                }
+            ],
+            "source_map": [
+                {
+                    "path": "reports/result.md",
+                    "role": "saved evidence source",
+                    "location": "project",
+                    "sha256": hashlib.sha256(self.evidence.read_bytes()).hexdigest(),
+                }
+            ],
+            "operations": {
+                "active_background_tasks": 0,
+                "own_workers": [],
+                "server_paths": ["/srv/synthetic"],
+                "pending": ["None"],
+                "notes": ["large predictions remain server-only"],
+            },
+            "chronology": [
+                {
+                    "date": "2026-11-30",
+                    "event": "saved prediction audited",
+                    "evidence": ["result_report"],
+                }
+            ],
+            "dialogue": {
+                "artifact": "dialogue_dump",
+                "events": 1,
+                "redactions": 0,
+                "coverage": "complete sanitized synthetic conversation",
             },
             "verification": [
                 {"name": "synthetic test", "status": "PASS", "evidence": "2/2 assertions"}
@@ -124,6 +183,52 @@ class HandoffBuilderTests(unittest.TestCase):
         with self.assertRaisesRegex(builder.HandoffError, "next_actions"):
             self.build()
         self.assertFalse(self.output_path.exists())
+
+    def test_full_registries_and_dialogue_are_rendered(self) -> None:
+        self.write_input(self.manifest())
+        self.build()
+        text = self.output_path.read_text(encoding="utf-8")
+        for heading in (
+            "## Experiment registry",
+            "## Data assets",
+            "## Source map",
+            "## Operational state",
+            "## Chronology",
+            "## Dialogue archive",
+        ):
+            self.assertIn(heading, text)
+        self.assertIn("saved synthetic fit", text)
+        self.assertIn("do_not_repeat=true", text)
+        self.assertIn("dialogue.jsonl", text)
+
+    def test_requires_experiment_registry(self) -> None:
+        manifest = self.manifest()
+        del manifest["experiments"]
+        self.write_input(manifest)
+        with self.assertRaisesRegex(builder.HandoffError, "experiments"):
+            self.build()
+
+    def test_requires_dialogue_archive(self) -> None:
+        manifest = self.manifest()
+        del manifest["dialogue"]
+        self.write_input(manifest)
+        with self.assertRaisesRegex(builder.HandoffError, "dialogue"):
+            self.build()
+
+    def test_experiment_evidence_must_reference_declared_artifact(self) -> None:
+        manifest = self.manifest()
+        manifest["experiments"][0]["evidence"] = ["missing_artifact"]
+        self.write_input(manifest)
+        with self.assertRaisesRegex(builder.HandoffError, "missing_artifact"):
+            self.build()
+
+    def test_failed_experiment_must_be_marked_do_not_repeat(self) -> None:
+        manifest = self.manifest()
+        manifest["experiments"][0]["status"] = "FAILED"
+        manifest["experiments"][0]["do_not_repeat"] = False
+        self.write_input(manifest)
+        with self.assertRaisesRegex(builder.HandoffError, "do_not_repeat"):
+            self.build()
 
     def test_main_is_click_command(self) -> None:
         self.assertIsInstance(builder.main, click.Command)
