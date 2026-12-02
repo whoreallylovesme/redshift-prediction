@@ -9,7 +9,7 @@ description: Use when preparing a complete project handoff for another agent, es
 
 Скилл — переиспользуемая процедура и инструменты сборки. `HANDOFF.md`, `DIALOGUE.jsonl` и receipts — отдельные результаты применения. Статический отчёт, переименованный в `SKILL.md`, скиллом не является.
 
-Передайте результаты всех экспериментов, состояние данных, исходники, сведения о сбоях, хронологию и доступную историю диалога после удаления секретов. Укажите, какие операции завершены и какие результаты можно использовать повторно.
+Цель — передать не только выводы, а всё операционное состояние: каждый эксперимент, данные, исходники, failures, хронологию и полный sanitized диалог. Следующий агент обязан понимать, что уже закрыто и что нельзя повторять.
 
 ## When to use
 
@@ -35,31 +35,30 @@ Manifest обязан содержать:
 - `dialogue`: artifact, число records/redactions и фактический coverage;
 - `verification`, `constraints`, `next_actions`.
 
-У каждого эксперимента должно быть поле `evidence` со списком имён из `artifacts`. Для `PENDING` и `NOT_RUN` подходит пустой список `[]`. Для `READY`, `COMPLETE`, `PARTIAL`, `FAILED` и `NEGATIVE` нужен хотя бы один артефакт. Последние четыре статуса также требуют `do_not_repeat=true`. Неизвестный результат отмечайте явно.
+Для `COMPLETE`, `PARTIAL`, `FAILED` и `NEGATIVE` обязательны `do_not_repeat=true` и первичное evidence. Для `PENDING`/`NOT_RUN` evidence может отсутствовать. Нельзя заменять отсутствие результата выдуманным PASS. Unknown записывается явно.
 
 ## Procedure
 
 1. Зафиксировать цель передачи и проверить планы: выполнено, частично, pending. Составить реестр всех runs и запретов на повтор.
 2. Собрать фактическое состояние данных и источников. Разделять raw14, native images, calibrated images, labels и usable model coverage. Сохранить failures и negative results.
-3. Экспортировать события из `session/wire.jsonl`. В этом формате каждая непустая строка содержит JSON-объект с типом события в поле `type`. В примере `work/` — каталог для файлов передачи.
+3. Экспортировать полный диалог с redaction:
 
 ```bash
-uv run python ai/skill/handoff/export_dialogue.py \
-  --input session/wire.jsonl \
-  --output work/DIALOGUE.jsonl \
-  --receipt work/DIALOGUE_RECEIPT.json
+python ai/skill/handoff/export_dialogue.py \
+  --input <session/wire.jsonl> \
+  --output <work/DIALOGUE.jsonl> \
+  --receipt <work/DIALOGUE_RECEIPT.json>
 ```
 
-Экспортёр сохраняет `context.append_message`, `context.append_loop_event`, `context.apply_compaction`, `context.undo` и `context.clear`. В receipt поле `coverage` перечисляет поддерживаемые типы, `included_records` и `skipped_records` показывают фактические количества, `redactions` — число замен. Для файла другого формата результат может быть пустым даже при успешном завершении. Укажите в манифесте фактический охват переписки и проверьте экспорт на наличие секретов перед передачей. Публикация дампа требует отдельной проверки конфиденциальности.
-
+Exporter сохраняет `context.append_message`, `context.append_loop_event`, compaction/undo/clear и пропускает bookkeeping. Проверить receipt и отсутствие secrets до передачи. Полный дамп не публиковать без отдельного privacy review.
 4. Заполнить manifest по `example/handoff.json`. Числа брать только из первичных артефактов и свежих read-only checks.
 5. Собрать handoff:
 
 ```bash
-uv run python ai/skill/handoff/build_handoff.py \
-  --input work/handoff.json \
-  --output work/HANDOFF.md \
-  --receipt work/SHA256.json
+python ai/skill/handoff/build_handoff.py \
+  --input <work/handoff.json> \
+  --output <work/HANDOFF.md> \
+  --receipt <work/SHA256.json>
 ```
 
 6. Повторить обе команды и проверить побайтовую идентичность. Сверить SHA всех artifacts/dialogue/output, прочитать handoff как следующий агент и составить список возможных повторов, которые теперь закрыты.
@@ -69,7 +68,7 @@ uv run python ai/skill/handoff/build_handoff.py \
 | Проверка | Команда |
 |---|---|
 | Все behavioral-тесты | `python -m unittest discover -s ai/skill/handoff/tests -p 'test_*.py' -v` |
-| Synthetic example | В командах выше подставить `ai/skill/handoff/example/dialogue.jsonl` и `ai/skill/handoff/example/handoff.json`, сохранить результаты в отдельный каталог |
+| Synthetic example | Запустить exporter/builder для example в новый output |
 | Полнота | Проверить Experiment registry, Data assets, Source map, Operations, Chronology и Dialogue archive |
 | Anti-repeat | Для каждого закрытого эксперимента есть evidence и `do_not_repeat=true` |
 
@@ -82,4 +81,4 @@ uv run python ai/skill/handoff/build_handoff.py \
 | Следующий агент может повторить fit | Заполнить run_path/reuse/evidence и `do_not_repeat=true` |
 | Raw/native data выданы за calibrated coverage | Разделить состояния каждого data asset |
 | Дамп содержит credentials | Не передавать его; проверить redaction receipt и повторить privacy review |
-| Сборщик отклоняет путь локального файла | Для `artifacts` и локального `source_map` укажите существующий файл внутри `project_root`, относительный путь и SHA-256. У записи `source_map` с `location: server` допустим абсолютный серверный путь. Сборщик сохраняет описание без проверки файла на сервере. |
+| Пути ведут за `project_root` | Исправить manifest; builder обязан отклонить их |
