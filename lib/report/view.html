@@ -305,6 +305,7 @@ const report = JSON.parse(document.getElementById("report-data").textContent);
 const $ = id => document.getElementById(id);
 const all = "All objects";
 const palette = ["#007568", "#b96735", "#255b85", "#80639d", "#88753f"];
+const densityScale = [[0, "#f7fbff"], [0.25, "#c6dbef"], [0.5, "#6baed6"], [0.75, "#2171b5"], [1, "#08306b"]];
 const roles = { development: "Валидация", "held-out": "Отложенный", unspecified: "Не указана" };
 const statuses = { completed: "Завершён", complete: "Завершён", ok: "Завершён", failed: "Ошибка", pending: "Ожидает", skipped: "Пропущен", planned: "Запланирован" };
 const directions = { min: "↓", max: "↑", zero: "→ 0" };
@@ -431,7 +432,7 @@ function errors(parent, selection) {
     }
     const grid = element("div", null, "grid");
     parent.append(grid);
-    const base = ch.density ? [{ type: "heatmap", ...ch.density, colorscale: "Blues", name: "Плотность",
+    const base = ch.density ? [{ type: "heatmap", ...ch.density, colorscale: densityScale, name: "Плотность",
             hovertemplate: "%{x:.4g}, %{y:.4g}<br>Объекты %{z}<extra></extra>", showscale: false }] : [];
     base.push({ type: "scatter", mode: "markers", ...ch.sample, name: "Объекты", marker: { size: 4, opacity: ch.density ? .25 : .55, color: palette[0] } });
     for (const [name, trace] of Object.entries(ch.guides))
