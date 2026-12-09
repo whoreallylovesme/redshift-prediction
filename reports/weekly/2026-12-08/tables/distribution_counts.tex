@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering\small
+\caption{Объекты на графиках распределений. F/S включают исходные обучение и валидацию; N — обновлённую общую выборку.}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\multicolumn{1}{c}{Поле} & \multicolumn{1}{c}{Метки $z$} & \multicolumn{1}{c}{Назначение} \\
+\midrule
+F & 21\,840 & обучение и валидация \\
+S & 387 & обучение и валидация \\
+N & 43\,832 & тест \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\ifdim\wd\reporttablebox>\linewidth
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\else\usebox{\reporttablebox}\fi
+\end{table}

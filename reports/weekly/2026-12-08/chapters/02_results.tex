@@ -1,0 +1,86 @@
+
+\section{Повторная оценка моделей}
+
+\subsection{Выборки}
+
+\input{tables/distribution_counts.tex}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_dist.pdf}
+\caption{}\label{fig:new_dist}
+\end{figure}
+
+\subsection{Основное сравнение}
+
+Выброс: $|\Delta z/(1+z)|\geq0{,}15$; bias — медианный.
+Исходная валидация содержит 1\,071 объект; общий с обоими опубликованными
+методами срез содержит 1\,063 объекта.
+
+\input{tables/metrics.tex}
+\input{tables/metrics_delta.tex}
+
+Доверительные интервалы — по 2\,000 парным выборкам целых тайлов;
+одни и те же повторно выбранные объекты используются для обоих методов.
+
+\subsection{Табличные бейзлайны на том же входе}
+
+Сетап эксперимента остался таким же, как в прошлом отчёте.
+Изменён набор признаков: бейзлайны используют полный табличный вход
+нашей модели. В сравнение добавлен TabPFN.\footnote{
+\label{fn:tabpfn}Hollmann et al., 2025,
+Nature, 637, 319–326; doi:10.1038/s41586-024-08328-6.}
+
+\input{tables/baselines.tex}
+\input{tables/baselines_delta.tex}
+
+\subsection{Прогнозы, красное смещение и яркость}
+
+На диаграммах — те же две модели, что в прежнем отчёте.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_scatter_N.pdf}
+\caption{}\label{fig:new_scatter_desi}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_scatter_Nall.pdf}
+\caption{}\label{fig:new_scatter_all}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_modes.pdf}
+\caption{}\label{fig:new_modes}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_bins.pdf}
+\caption{}\label{fig:new_bins}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_modes_desi.pdf}
+\caption{}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_bins_desi.pdf}
+\caption{}
+\end{figure}
+
+\subsection{Галактики, квазары и звёзды}
+
+\input{tables/class_coverage.tex}
+\input{tables/classes.tex}
+\input{tables/classes_delta.tex}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_classes_scatter.pdf}
+\caption{}\label{fig:classes_scatter}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_classes_residuals.pdf}
+\caption{}\label{fig:classes_residuals}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_class_vis.pdf}
+\caption{}\label{fig:new_class_vis}
+\end{figure}

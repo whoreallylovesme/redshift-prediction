@@ -1,0 +1,75 @@
+{
+  "archived_after_chapter_2": true,
+  "status": "PASS",
+  "scope": "Первая глава черновика недельного отчёта: отбор 3008 меток HETDEX Diagnose.",
+  "automated_checks_passed": 26,
+  "checks": [
+    "selection.after_confidence_n",
+    "selection.after_geometry_n",
+    "selection.after_known_conflicts_n",
+    "selection.after_observed_desi_exclusion_n",
+    "selection.confidence",
+    "primary.unique_n",
+    "primary.confidence",
+    "primary.id_hash",
+    "diagnose_ge_0.8.counts",
+    "diagnose_ge_0.8.rates_ci",
+    "diagnose_at_0.8.counts",
+    "diagnose_at_0.8.rates_ci",
+    "diagnose_at_0.9.counts",
+    "diagnose_at_0.9.rates_ci",
+    "chi2.fixed_h_le_3",
+    "chi2.fixed_h_le_5",
+    "chi2.fixed_h_le_10",
+    "chi2.fixed_h_le_20",
+    "tex.no_placeholders",
+    "tex.no_secondary_algorithm",
+    "tex.no_secondary_35",
+    "tex.no_internal_model_tags",
+    "tex.primary_outcome",
+    "tex.no_overfull",
+    "pdf.two_pages",
+    "pdf.no_secondary_algorithm"
+  ],
+  "method_description_review": {
+    "status": "PASS",
+    "sources": [
+      "https://arxiv.org/html/2405.00585v1#S6",
+      "https://ascl.net/2411.020",
+      "https://iopscience.iop.org/article/10.3847/1538-4357/ad957b"
+    ],
+    "checked": [
+      "Input is an observed spectrum, not broadband photo-z features.",
+      "Ten galaxy principal-component templates.",
+      "Template smoothing to instrumental spectral resolution and redshift grid.",
+      "Quadratic refinement of the spectral-fit minimum.",
+      "Class selection by the gap between the best and second-best spectral fits.",
+      "Unknown classification and weak-continuum limitations."
+    ]
+  },
+  "confidence_interval_method_source": {
+    "path": "runs/euclid_q1_hetdex_label_review_2026_12_02/method_desi/compare.py",
+    "line": 19,
+    "implementation": "scipy.stats.binomtest(errors, n).proportion_ci()"
+  },
+  "build": {
+    "command": "tectonic --keep-logs report.tex",
+    "success": true,
+    "pages": 2,
+    "overfull_boxes": false,
+    "pdf_opened_after_update": true
+  },
+  "visual_review": {
+    "status": "PASS",
+    "method": "Rendered both PDF pages with PyMuPDF and inspected both images.",
+    "pages_reviewed": [1, 2],
+    "tables_readable": true,
+    "no_clipped_content": true,
+    "no_orphan_third_page": true
+  },
+  "scientific_computation": {
+    "new_training_or_inference": false,
+    "new_threshold_search": false,
+    "checks_only": "Local small CSV readback, ID integrity, saved rates and confidence intervals, TeX/PDF validation."
+  }
+}

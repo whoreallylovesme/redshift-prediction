@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering\small
+\caption{Наш классификатор на отложенных 10\,266 спектральных объектах. Precision, recall и F1 — в процентах; AP — average precision.}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\multicolumn{1}{c}{Класс} & \multicolumn{1}{c}{Истинных} & \multicolumn{1}{c}{Precision} & \multicolumn{1}{c}{Recall} & \multicolumn{1}{c}{F1} & \multicolumn{1}{c}{AP} \\
+\midrule
+Звёзды & 2\,687 & 98.63 & 98.81 & 98.72 & 0.9985 \\
+Галактики & 7\,082 & 98.72 & 99.03 & 98.87 & 0.9989 \\
+Квазары & 497 & 89.15 & 84.31 & 86.66 & 0.9133 \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\ifdim\wd\reporttablebox>\linewidth
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\else\usebox{\reporttablebox}\fi
+\end{table}

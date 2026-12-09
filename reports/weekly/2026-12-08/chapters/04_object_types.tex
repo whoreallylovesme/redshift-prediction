@@ -1,0 +1,94 @@
+\section{Спектроскопически обученный классификатор типов}
+
+\subsection{Классификатор и выборки}
+
+Отдельный классификатор звёзд, галактик и квазаров обучен
+по спектральным меткам на объектах \textbf{всех трёх полей: F, S и N}.
+Валидация и тест отделены от обучения.
+Наша photo-z-модель при этом не переобучалась.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  block/.style={draw=black!45,rounded corners=2pt,align=center,
+    font=\small,minimum height=9mm,inner sep=5pt},
+  flow/.style={-{Stealth[length=1.6mm]},thin},
+]
+\node[block,text width=4.4cm] (physical) at (0,1) {
+  \textbf{276 признаков}\\
+  Фотометрия: 147\\
+  Признаки изображений: 84\\
+  Морфология: 45
+};
+\node[block,text width=4.4cm] (dino) at (0,-1.3) {
+  RGB-изображение H/J/VIS\\
+  Замороженный DINOv2\\
+  \textbf{384 признака}
+};
+\node[block,text width=1.7cm] (join) at (3.8,0) {Склейка\\660 чисел};
+\node[block,text width=2.8cm] (model) at (6.8,0) {
+  \textbf{3 модели CatBoost}\\
+  Усреднение\\вероятностей
+};
+\node[block,text width=2.5cm] (calibration) at (10,0) {
+  Калибровка\\вероятностей
+};
+\node[block,text width=3.3cm] (labels) at (6.8,1.8) {
+  Спектральные метки\\
+  обучающей части F/S/N
+};
+\node[block,text width=6.2cm] (output) at (6.4,-2.2) {
+  \textbf{Вероятности трёх классов}\\
+  Звезда \quad Галактика \quad Квазар
+};
+\draw[flow] (physical.east) -- (join.north west);
+\draw[flow] (dino.east) -- (join.south west);
+\draw[flow] (join.east) -- (model.west);
+\draw[flow] (labels.south) -- (model.north);
+\draw[flow] (model.east) -- (calibration.west);
+\draw[flow] (calibration.south) |- (output.east);
+\end{tikzpicture}
+\caption{}\label{fig:classifier_architecture}
+\end{figure}
+
+CatBoost получает не сырые пиксели, а обычные числовые столбцы таблицы.
+По изображениям рассчитаны 84 признака: потоки в кругах разного радиуса,
+сигнал/шум, доля пригодных пикселей, межполосные разности, концентрация света
+и фон. Отдельно изображения обрабатывает DINOv2, выдавая 384 признака.
+
+\input{tables/classifier_split_counts.tex}
+
+\input{tables/teacher_quality.tex}
+
+Общая accuracy — \textbf{98,26\%}, macro AP — 0,97022.
+
+\subsection{Преимущество над классификацией Euclid}
+
+\input{tables/teacher_phz.tex}
+
+\begin{itemize}
+  \item На 8\,216 тестовых объектах N с известным спектральным классом DESI
+  accuracy:
+  \textbf{98,54\% против 87,06\%}.
+  Прирост $+11{,}48$ п.п., 95\% ДИ $[+9{,}10;\,+12{,}58]$ п.п.
+  Особенно велик выигрыш по квазарам: recall 86,36\% против 26,47\%.
+  \item У 7\,509 из этих 8\,216 объектов в каталоге Euclid указан ровно один
+  готовый класс; у остальных 707 класс неоднозначен или не указан.
+  На этих 7\,509 объектах accuracy нашего классификатора — 98,64\%,
+  готового класса Euclid — 90,69\%;
+  прирост $+7{,}95$ п.п., 95\% ДИ $[+6{,}49;\,+9{,}34]$ п.п.
+  Интервалы — 2\,000 парных повторов целых пространственных компонент.
+\end{itemize}
+
+\clearpage
+\subsection{Согласие классов}
+
+\input{tables/teacher_agreement.tex}
+
+Согласие с максимумом вероятностей PHZ — 87,38\%;
+с готовым классом Euclid — 91,06\% на 7\,509 объектах, где он однозначен.
+Согласие не равно accuracy: ниже оба метода проверены по спектрам.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.87\linewidth]{fig_teacher_confusion.pdf}
+\caption{}
+\end{figure}

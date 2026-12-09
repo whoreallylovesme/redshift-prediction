@@ -1,0 +1,53 @@
+\section{TabPFN вместо табличного Transformer}
+
+\subsection{Четыре варианта}
+
+Проверены замена табличного Transformer характеристиками прогноза
+TabPFN и добавление этих характеристик к исходной модели.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  block/.style={draw=black!45,rounded corners=2pt,minimum height=6mm,
+    align=center,font=\small},
+]
+\foreach \y/\letter/\name in {
+  0/A/{CNN + Transformer},
+  -0.85/B/{Только CNN},
+  -1.70/C/{CNN + 11 чисел TabPFN},
+  -2.55/D/{CNN + Transformer + 11 чисел TabPFN}} {
+  \node[font=\small\bfseries,anchor=east] at (-0.3,\y) {\letter};
+  \node[block,minimum width=8.6cm] (input\letter) at (4.3,\y) {\name};
+}
+\end{tikzpicture}
+\caption{}
+\end{figure}
+
+\begin{itemize}
+  \item TabPFN получает 43 числа: 14 потоков, 14 ошибок,
+  14 масок и доступность таблицы; пропуски переданы как NaN.
+  В нейросеть передаются \textbf{11 характеристик в $\log(1+z)$}:
+  среднее, мода и квантили 0,1; 0,2; \ldots; 0,9.
+  Это не полный PDF и не внутренние представления TabPFN.
+  \item Для 21\,156 обучающих объектов F/S признаки получены
+  по пяти непересекающимся группам целых тайлов:
+  прогноз каждого объекта строится без его тайла в контексте.
+  Для валидации и N контекст содержит все 21\,156 обучающих строк,
+  но не оцениваемые объекты. Масштабирование 11 чисел задано только по обучению.
+\end{itemize}
+
+\textbf{Обучение.} Варианты B/C/D: по шесть инициализаций,
+40 эпох, батч 128; сохранены исходная CLIP-инициализация и рецепт
+дообучения. Ансамбль — среднее шести точечных прогнозов $z$.
+Вариант A — прежняя наша модель, без переобучения.
+
+\input{tables/fusion_metrics.tex}
+
+\clearpage
+\subsection{Парные сравнения и вывод}
+
+\input{tables/fusion_paired.tex}
+
+\begin{itemize}
+  \item TabPFN не даёт улучшения по сравнению с исходной моделью,
+  поэтому его не принимаем.
+\end{itemize}
