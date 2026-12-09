@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering\small
+\caption{Объекты DESI поля N по спектральным классам.}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\multicolumn{1}{c}{Класс} & \multicolumn{1}{c}{Всего} & \multicolumn{1}{c}{С прогнозом PHZ} \\
+\midrule
+Галактики & 39\,127 & 38\,740 \\
+Квазары & 2\,644 & 2\,614 \\
+Звёзды & 17\,166 & 15\,978 \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\ifdim\wd\reporttablebox>\linewidth
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\else\usebox{\reporttablebox}\fi
+\end{table}

@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering\small
+\caption{Разности наша модель $-$ PHZ Euclid по объектам DESI поля N; 95\% ДИ парного бутстрэпа по тайлам.}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\multicolumn{1}{c}{Класс DESI} & \multicolumn{1}{c}{$\Delta$NMAD} & \multicolumn{1}{c}{95\% ДИ} & \multicolumn{1}{c}{$\Delta$выбросов, п.п.} & \multicolumn{1}{c}{95\% ДИ} \\
+\midrule
+Галактики & -0.0137 & $[-0.0147;\,-0.0127]$ & -1.90 & $[-2.12;\,-1.67]$ \\
+Квазары & -0.2611 & $[-0.2786;\,-0.2421]$ & -45.41 & $[-47.78;\,-43.10]$ \\
+Звёзды & +0.2602 & $[+0.2433;\,+0.2746]$ & +42.51 & $[+41.36;\,+43.76]$ \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\ifdim\wd\reporttablebox>\linewidth
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\else\usebox{\reporttablebox}\fi
+\end{table}

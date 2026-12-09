@@ -1,0 +1,63 @@
+% На основе ai/skills/make_report/template.tex.
+% Недельный отчёт: отбор меток, photo-z, TabPFN и классификация типов.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setotherlanguage{english}
+\setmainfont{Times New Roman}
+\newfontfamily\cyrillicfont{Times New Roman}
+\setsansfont{Helvetica}
+\newfontfamily\cyrillicfontsf{Helvetica}
+\setmonofont{Menlo}[Scale=0.9]
+\newfontfamily\cyrillicfonttt{Menlo}[Scale=0.9]
+
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,multirow,tabularx,longtable}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{float}
+\usepackage[font=small,labelsep=period]{caption}
+\usepackage{subcaption}
+\usepackage[shortlabels]{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!50!black,citecolor=black]{hyperref}
+
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\graphicspath{{figures/}}
+
+\definecolor{ml}{HTML}{2A78D6}
+\definecolor{ppub}{HTML}{EB6834}
+\definecolor{pfree}{HTML}{1BAF7A}
+\definecolor{poff}{HTML}{EDA100}
+\newcommand{\NMAD}{\mathrm{NMAD}}
+\newcommand{\dz}{\Delta z/(1+z)}
+\newcommand{\fnref}[1]{\textsuperscript{\ref{#1}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newsavebox{\reporttablebox}
+
+\title{Отчёт за 8 декабря 2026 года}
+\author{}
+\date{}
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \begin{center}\LARGE\@title\end{center}%
+  \vspace{0.25\baselineskip}%
+}
+\makeatother
+
+\begin{document}
+\maketitle
+\input{chapters/01_hetdex.tex}
+\input{chapters/02_results.tex}
+\clearpage
+\input{chapters/03_tabpfn_fusion.tex}
+\clearpage
+\input{chapters/04_object_types.tex}
+\end{document}
