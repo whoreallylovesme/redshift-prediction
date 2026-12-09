@@ -5,6 +5,16 @@ from hydra.errors import HydraException
 from omegaconf.errors import OmegaConfBaseException
 
 from lib.config import load_flow
+from lib.config.experiment import Experiment
+from photoz.euclid_clip_flow import EuclidClipFlowConfig, run_euclid_clip_flow
+
+
+def run_config(config: Experiment | EuclidClipFlowConfig) -> Path:
+    if isinstance(config, EuclidClipFlowConfig):
+        return run_euclid_clip_flow(config)
+    from lib.workflow.experiment import run
+
+    return run(config)
 
 
 def pipeline(
@@ -12,9 +22,7 @@ def pipeline(
     tracking_uri: str | None = None,
     workers: int | None = None,
 ) -> Path:
-    from lib.workflow.experiment import run
-
-    return run(load_flow(Path(config_path), workers=workers, tracking_uri=tracking_uri))
+    return run_config(load_flow(Path(config_path), workers=workers, tracking_uri=tracking_uri))
 
 
 @click.command(no_args_is_help=True)
@@ -56,9 +64,8 @@ def main(
     if check:
         click.echo(f"OK {config_path}")
         return
-    from lib.workflow.experiment import run
-
-    click.echo(run(config) / "report.html")
+    result = run_config(config)
+    click.echo(result / "report.html")
 
 
 if __name__ == "__main__":

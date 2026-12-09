@@ -5,12 +5,20 @@ P_final объединяет шесть моделей, дообученных �
 Phosphoros, PHZ Euclid и классическими моделями. Числа и рисунки сохранены в [недельном отчёте](../../../../reports/weekly/2026-11-06/)
 и использованы в разделах 2.1–2.5 [месячного отчёта](../../../../reports/monthly/2026-11-12/).
 
-Шаги 1–11 ниже описывают команды и окружение опубликованного прогона. Его YAML хранятся в
-[версии конфигураций публикации](https://github.com/whoreallylovesme/redshift-prediction/tree/1f752b82a7f1f54ca74280ae4d85e1264105fdf6/configs).
-Для нового научного запуска используйте [протокол экспериментов](../experiment_setup.md) и
-[единый вход Prefect](../../common/pipeline.md). Нынешний [пример Euclid](../../../../examples/configs/euclid.yaml)
-запускает Phosphoros на F_VALID и проверяет статусы апостериорных распределений красного смещения. В этом примере опорные метки отключены
-(`truth_column: null`), поэтому точность photo-z не рассчитывается.
+Шаги 1–11 ниже описывают команды и окружение опубликованного прогона. Его Prefect-флоу и YAML
+находятся в этом репозитории: [configs/flows/euclid_clip_p_final.yaml](../../../../configs/flows/euclid_clip_p_final.yaml),
+[configs/nn/](../../../../configs/nn/) и [configs/euclid_q1/](../../../../configs/euclid_q1/).
+Отдельные shell-скрипты не нужны. Для нового научного запуска используйте
+[протокол экспериментов](../experiment_setup.md) и [единый вход Prefect](../../common/pipeline.md).
+Нынешний [пример Euclid](../../../../examples/configs/euclid.yaml) запускает Phosphoros на F_VALID
+и проверяет статусы апостериорных распределений красного смещения. В этом примере опорные метки
+отключены (`truth_column: null`), поэтому точность photo-z не рассчитывается.
+
+Быстрая проверка конфигурации без данных и GPU:
+
+```bash
+uv run python -m runtime.pipeline --config configs/flows/euclid_clip_p_final.yaml --check
+```
 
 Для новой оценки качества photo-z по HETDEX в EDF-N используйте [правило отбора 3 008 меток Diagnose](../../data/euclid_q1/hetdex_labels.md). Таблицы публикации ниже описывают исходную выборку из 12 859 объектов.
 
@@ -88,7 +96,7 @@ Phosphoros, PHZ Euclid и классическими моделями. Числ�
 | `labels/{t1,d2,d3,d4,d5,da}/`, `labels/exclusions/`, `labels/edfn_catalog_accuracy.parquet` | наборы меток D2–D5 (`<набор>_ids.npy`, `<набор>_labels.parquet`) и наборы для исключения из HETDEX | внешний вход |
 | `hetdex/hetdex_sc2_v1.5.fits` | каталог HETDEX HPSC-2 (Zenodo 10.5281/zenodo.19581262) | публичный каталог |
 | `packets/*.h5`, `packets/normalizers.json` | пакет F и замороженные нормировки, затем остальные пакеты | шаги 2–3 |
-| `pretrain/stage/` | сохранённые 181 164 старые строки SSL | внешний вход |
+| `pretrain/stage/` | 181 164 старые строки SSL в формате для memmap | шаг 5 |
 
 Внешние входы были подготовлены отдельно. Среди них вырезки объектов, метки DESI/SDSS/MUSE и реестр
 объектов. Для воспроизведения нужны исходные файлы по указанным путям.
@@ -176,7 +184,8 @@ uv run python $T/download_mosaics.py discover --config $C/download_mosaics.yaml
 uv run python $T/download_mosaics.py fetch --config $C/download_mosaics.yaml
 uv run python $T/cut_stamps.py prepare --config $C/cut_stamps.yaml
 uv run python $T/cut_stamps.py cut --config $C/cut_stamps.yaml
-uv run python $T/build_pretrain_store.py --config $C/build_pretrain_store.yaml
+uv run python $T/build_pretrain_store.py index --config $C/build_pretrain_store.yaml
+uv run python $T/build_pretrain_store.py stage-old --config $C/build_pretrain_store.yaml
 ```
 
 Что делают эти команды:
@@ -191,12 +200,11 @@ uv run python $T/build_pretrain_store.py --config $C/build_pretrain_store.yaml
   шарда float16. `cut` можно запускать по частям: `--key <ключ>` (повторяемый), готовые шарды
   пропускаются. Флаговые плоскости не читаются (`read_flags: false`). Это эквивалентно исходному
   прогону: бит INVALID в Q1 не выставлен.
-- `build_pretrain_store` индексирует шарды и считает `ssl_keep`. Из предобучения исключаются тайлы F VALID,
+- `index` индексирует шарды и считает `ssl_keep`. Из предобучения исключаются тайлы F VALID,
   отложенные тайлы пилота, объекты HO и объекты, которые уже есть в старых источниках.
-
-Старые 181 164 строки SSL должны уже находиться во внешнем каталоге `pretrain/stage`: 27 219 из
-пилота, 53 449 из `extra.h5` и 100 496 из `extra2.h5`. Исторический одноразовый экспорт этих строк
-из репозитория удалён. Вместе с ними для предобучения доступно 1 181 164 строки.
+- `stage-old` выгружает 181 164 старые строки SSL в `pretrain/stage`: 27 219 из пилота,
+  53 449 из `extra.h5` и 100 496 из `extra2.h5`. Исключения те же, что у `index`. Вместе с
+  новым миллионом для предобучения доступно 1 181 164 строки.
 
 ### 6. Тестовая выборка HETDEX (H6)
 
@@ -297,30 +305,44 @@ uv run python $T/phosphoros.py postprocess --variant north_zpf --config $C/phosp
 
 ### 10. Модель: предобучение, дообучение, предсказания, классические модели, отчёт
 
-Для публикации следовали пяти этапам. Пути ниже указывают на сохранённые артефакты эксперимента.
+Полный этап модели запускается одной командой из корня репозитория:
+
+```bash
+uv run python -m runtime.pipeline --config configs/flows/euclid_clip_p_final.yaml
+```
+
+`pipeline: euclid_clip` вызывает Prefect-флоу `euclid-clip-p-final` и пять этапов по порядку.
+Отдельный `run_final.sh` или любой другой shell-лаунчер не требуется.
 
 1. **Предобучение CLIP** (`configs/nn/euclid_clip_pretrain.yaml`, сиды 20261025 и 20261026,
    12 эпох, батч 256, AdamW 3e-4/1e-4, 5 эпох прогрева, затем косинус, клиппинг 5, D4-аугментации,
-   InfoNCE с T = 0,1). Результат: `runs/euclid_clip_p_final/clip_1m_<сид>/clip_state.pt` и
-   `ssl_history.json`. Около 3 ч на сид на A6000.
+   masked symmetric InfoNCE с T = 0,1). Результат: `runs/euclid_clip_p_final/clip_1m_<сид>/clip_state.pt`
+   и `ssl_history.json`. Историческое время — около 3 ч на сид на A6000.
 2. **Дообучение P_final** (`configs/nn/euclid_clip_p_final.yaml`) для пар (сид CLIP, сид
    дообучения):
    (20261025, 20261025), (20261026, 20261026), (20261025, 20261027), (20261026, 20261028),
    (20261025, 20261029), (20261026, 20261030).
 
-   Рецепт:
-   - голова на 200 бинов log(1+z) с мягкой целью;
-   - веса строк (плотность log(1+z))^−0,5 с ограничением 10;
-   - все 14 полос, 40 эпох, батч 128;
+   Рецепт as is:
+   - свободная голова на 200 равных бинов в `log(1+z)` от 0 до `log(7)`, мягкая линейная цель
+     между двумя соседними бинами и взвешенная кросс-энтропия;
+   - веса строк (плотность `log(1+z)`)^−0,5 по 30 гистограммным бинам, ограничение 10,
+     затем повторная нормировка к среднему 1;
+   - все 14 полос, 40 эпох, батч 128, вся сеть дообучается; сохраняется последняя эпоха,
+     ранней остановки и выбора лучшего чекпоинта нет;
    - пул из 22 227 объектов для разбиения — F TRAIN (17 809), прежняя F VALID (1 101),
      CDFS (2 130), поле F из пакета HO (MUSE и SDSS, 800), SDSS поля S (387);
-   - обучение и оценка по [разбиению P_final](#разбиения-fs);
-   - для объектов с успешным переводом фотометрии подставляются таблицы из шага 9. Около 2 %
-     обучающих строк (SDSS и случаи неудачного подбора шаблона) сохранили полосы DECam.
+   - валидация `zval` по [разбиению P_final](#разбиения-fs): по бинам отобрано
+     `[125, 125, 125, 125, 125, 125, 125, 61, 45, 35, 31, 24]`, из прежней F VALID в неё вошли
+     51 объект, в обучение — 1 050;
+   - для объектов с успешным переводом подставляются таблицы из шага 9. Перед разбиением
+     заменено 20 649 таблиц; SDSS и неудачные переводы сохраняют родные полосы DECam;
+   - синтетические строки, TTA, u-dropout, S/N-деградация, PHZ/Phosphoros как входные признаки
+     и гибрид с Phosphoros не используются.
 
    Результат в `runs/euclid_clip_p_final/P_final/`: `P_final_<сид>_state.pt`,
    `P_final_<сид>_pred.npz` и `P_final_<сид>.json` (рецепт, история обучения, id и z валидации,
-   метрики). Около 18 мин на сид.
+   метрики). Историческое время — около 18 мин на сид.
 3. **Предсказания** из сохранённых весов: `runs/euclid_clip_p_final/inference/P_final_<сид>_pred.npz`.
 4. **Классические модели** (`configs/nn/euclid_classical.yaml`): CatBoost, Random Forest, ANNz,
    LLR (k-NN, k = 1000) и GAM. Признаки — 9 переведённых полос (значения, маски), строки обучения
@@ -329,7 +351,12 @@ uv run python $T/phosphoros.py postprocess --variant north_zpf --config $C/phosp
 5. **Отчёт** (`configs/euclid_q1/report.yaml`), см. шаг 11. Результат:
    `runs/euclid_clip_p_final/report/`.
 
-Конфигурации с подставленными сидами и путями сохранены в `runs/euclid_clip_p_final/configs/`.
+Флоу материализует YAML с подставленными сидами и путями в `runs/euclid_clip_p_final/configs/`.
+Готовые `clip_state.pt`, `P_final_<сид>.json`, `inference/P_final_<сид>_pred.npz`,
+`classical/<модель>/complete.json` и `report/{facts.json,report.html}` пропускаются без повторного
+расчёта. Для нового прогона задайте новый `runs_root`, не удаляя старые результаты. Этапы можно
+отключить ключами `enabled: false`; готовые веса CLIP задаются через `finetune.clip_root`, веса
+P_final — через `finetune.out_dir`.
 
 ### 11. Отчёт публикации
 
@@ -431,6 +458,22 @@ PHZ Euclid; ΔNMAD относительно Phosphoros −0,0062 [−0,0069; −
 сохранены в [сводке по методам](../../../../reports/weekly/2026-11-06/facts.json), [таблицах](../../../../reports/weekly/2026-11-06/tables/)
 и [расчётах интервалов](../../../../reports/weekly/2026-11-06/metrics/).
 
+## Проверка воспроизведения и исторические pins
+
+- Проверка конфигурации: `uv run python -m runtime.pipeline --config configs/flows/euclid_clip_p_final.yaml --check`.
+- Синтетические тесты: `uv run --extra tracking python -m unittest tests.test_euclid_clip_flow -v`.
+  Они проверяют исторические seed-пары, материализацию YAML, пропуск готовых весов, запуск именно
+  Prefect-флоу, порядок стадий и исключения `stage-old` на разрывных списках ID. Полный научный
+  прогон этими тестами не заменяется.
+- Исходный `fthead_v11.py`: SHA-256 `1654616a8c6bbcb72119186a9e48976eabd41392d3968e30f22a7a3aa4bbca97`;
+  `v2common.py`: `37eef08c47b7b6bf3ea4886d16c1d568398516d5f6068c081d9b421745c3793d`;
+  нормировки: `c951e1699d889c028f746d324552d9e7bacef5b0aaccc35e0398232415432f6c`;
+  `zpc_f.json`: `aa9f422c9abcc26c200828685581fdf5206894d65199fdff40dabcb44d704c82`.
+- Для фактического CLIP-1M использовался серверный `pretrain_1m.py` с SHA-256
+  `afd48e4fb5cc134b231c800d8ea98a56c3c27a7ecc853489a85dc5e0fe2c8965`, а не более поздний
+  `pretrain_1m_prefetch.py`, который был только smoke-вариантом. Публичный Prefect-флоу в этом
+  репозитории является канонической формой воспроизведения, а не копией того smoke-варианта.
+
 ## Ограничения
 
 - Число «без перевода фотометрии NMAD 0,057 вместо 0,026» в отчётах получено отдельным
@@ -464,3 +507,7 @@ PHZ Euclid; ΔNMAD относительно Phosphoros −0,0062 [−0,0069; −
   Соответствующие файлы перечислены в [раскладке данных](#раскладка-данных).
 - Phosphoros запускался на Mac (osx-arm64, 6 потоков). Остальная цепочка выполнялась на
   Linux-сервере с GPU.
+- Поздний разбор происхождения перевода уточнил: `zpc_f` обучается на F, но его две итерации
+  начинаются с опубликованных эмпирических поправок, у которых возможно унаследованное влияние N.
+  Величина такого влияния не измерена; это не обнаруженная утечка градиента N. Рецепт сохранён as is,
+  но утверждение о полностью доказанной независимости калибровки от N было бы слишком сильным.
