@@ -49,6 +49,8 @@ methods:
             euclid/J: FLUXERR_J_TOTAL
             euclid/H: FLUXERR_H_TOTAL
           extra_columns: [Ztrue]
+          flux_unit: uJy
+          missing_values: [-99.0]
     split: QUICKSTART
     options: {set_name: QUICKSTART, include_posterior: true}
     report_from_predictor: true

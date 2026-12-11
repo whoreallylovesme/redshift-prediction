@@ -218,10 +218,10 @@ class NnpzReferenceIoTests(TestCase):
         table = fits.BinTableHDU.from_columns(
             [
                 fits.Column(name="OBJECT_ID", format="K", array=[100, 200]),
-                fits.Column(name="u", format="D", array=[1.0, 2.0]),
+                fits.Column(name="u", format="D", unit="uJy", array=[1.0, 2.0]),
                 fits.Column(name="u_ERR", format="D", array=[0.1, 0.1]),
-                fits.Column(name="VIS", format="D", array=[2.0, 1.0]),
-                fits.Column(name="VIS_ERR", format="D", array=[0.1, 0.1]),
+                fits.Column(name="VIS", format="D", unit="uJy", array=[2.0, 1.0]),
+                fits.Column(name="VIS_ERR", format="D", unit="uJy", array=[0.1, 0.1]),
             ]
         )
         fits.HDUList([fits.PrimaryHDU(), table]).writeto(target)
@@ -235,6 +235,29 @@ class NnpzReferenceIoTests(TestCase):
             ["u", "VIS"],
         )
         np.testing.assert_array_equal(loaded.ids, [100, 200])
+
+    def test_fits_target_rejects_non_ujy_flux(self) -> None:
+        target = self.root / "target-mag.fits"
+        table = fits.BinTableHDU.from_columns(
+            [
+                fits.Column(name="OBJECT_ID", format="K", array=[100]),
+                fits.Column(name="u", format="D", unit="mag", array=[20.0]),
+                fits.Column(name="u_ERR", format="D", unit="mag", array=[0.1]),
+                fits.Column(name="VIS", format="D", unit="uJy", array=[2.0]),
+                fits.Column(name="VIS_ERR", format="D", unit="uJy", array=[0.1]),
+            ]
+        )
+        fits.HDUList([fits.PrimaryHDU(), table]).writeto(target)
+        with self.assertRaisesRegex(ValueError, "uJy"):
+            nnpz.load_target(
+                nnpz.TargetConfig(
+                    catalog=target,
+                    id_column="OBJECT_ID",
+                    flux_columns={"u": "u", "VIS": "VIS"},
+                    error_columns={"u": "u_ERR", "VIS": "VIS_ERR"},
+                ),
+                ["u", "VIS"],
+            )
 
     def test_reference_layout_aligns_photometry_index_and_pdfs(self) -> None:
         reference = nnpz.load_reference(nnpz.ReferenceConfig(**self.reference))
@@ -250,13 +273,13 @@ class NnpzReferenceIoTests(TestCase):
         target = self.root / "target.parquet"
         pd.DataFrame(
             {
-                "object_id": [100, 200],
-                "flux_u": [2.0, 2.0],
-                "fluxerr_u": [0.1, np.nan],
-                "flux_vis": [4.0, 4.0],
-                "fluxerr_vis": [0.1, np.nan],
-                "z_true": [1.1, 2.2],
-                "gal_ebv": [0.1, 0.1],
+                "object_id": [100, 200, 300, 400],
+                "flux_u": [2.0, 2.0, -99.0, -2.0],
+                "fluxerr_u": [0.1, np.nan, 0.1, 0.1],
+                "flux_vis": [4.0, 4.0, -99.0, -4.0],
+                "fluxerr_vis": [0.1, np.nan, 0.1, 0.1],
+                "z_true": [1.1, 2.2, 3.3, 4.4],
+                "gal_ebv": [0.1, 0.1, 0.1, 0.1],
             }
         ).to_parquet(target, index=False)
         recipe = self.root / "method.yaml"
@@ -281,19 +304,23 @@ class NnpzReferenceIoTests(TestCase):
         out = self.root / "out"
         path = nnpz.predict(recipe, "sample", out, include_posterior=True)
         frame = pd.read_parquet(path)
-        np.testing.assert_array_equal(frame.object_id, [100, 200])
-        np.testing.assert_allclose(frame.y_pred, [1.0, np.nan])
-        np.testing.assert_array_equal(frame.phz_flags, [0, 1])
-        np.testing.assert_allclose(frame.z_true, [1.1, 2.2])
+        np.testing.assert_array_equal(frame.object_id, [100, 200, 300, 400])
+        np.testing.assert_allclose(frame.y_pred[:3], [1.0, np.nan, np.nan])
+        self.assertTrue(np.isfinite(frame.y_pred.iloc[3]))
+        np.testing.assert_array_equal(frame.phz_flags[:3], [0, 1, 1])
+        np.testing.assert_allclose(frame.z_true, [1.1, 2.2, 3.3, 4.4])
         self.assertEqual(frame.neighbor_id.iloc[0].tolist(), [10])
         self.assertTrue(frame.has_prediction.iloc[0])
         self.assertFalse(frame.has_prediction.iloc[1])
+        self.assertFalse(frame.has_prediction.iloc[2])
+        self.assertTrue(frame.has_prediction.iloc[3])
         self.assertIsNone(frame.posterior_mass.iloc[1])
+        self.assertIsNone(frame.posterior_mass.iloc[2])
         metadata = PosteriorMetadata.read(path)
         np.testing.assert_allclose(metadata.posterior_grid, self.grid)
         provenance = pd.read_json(out / "provenance.json", typ="series")
         self.assertEqual(provenance["reference_rows"], 2)
-        self.assertEqual(provenance["target_rows"], 2)
+        self.assertEqual(provenance["target_rows"], 4)
         with self.assertRaises(FileExistsError):
             nnpz.predict(recipe, "sample", out)
         with self.assertRaisesRegex(ValueError, "unknown set"):

@@ -323,6 +323,8 @@ class TargetConfig(BaseModel):
     flux_columns: dict[str, str]
     error_columns: dict[str, str]
     extra_columns: list[str] = Field(default_factory=list)
+    missing_values: list[float] = Field(default_factory=lambda: [-99.0])
+    flux_unit: str = "uJy"
     ebv_column: str | None = None
     hdu: str | int = 1
 
@@ -487,6 +489,12 @@ def _target_frame(cfg: TargetConfig) -> pd.DataFrame:
     else:
         with fits.open(cfg.catalog, memmap=False) as hdus:
             table = hdus[cfg.hdu]
+            if cfg.flux_unit != "uJy":
+                raise ValueError(f"Target flux_unit must be uJy, got {cfg.flux_unit}")
+            for name in [*cfg.flux_columns.values(), *cfg.error_columns.values()]:
+                unit = table.columns[name].unit
+                if unit is not None and unit != cfg.flux_unit:
+                    raise ValueError(f"Target column {name} must use uJy, got {unit}")
             frame = pd.DataFrame(
                 {name: _native_column(table.data[name]) for name in dict.fromkeys(columns)}
             )
@@ -507,6 +515,10 @@ def load_target(cfg: TargetConfig, bands: list[str]) -> TargetSample:
     error = np.column_stack(
         [frame[cfg.error_columns[band]].to_numpy(np.float64) for band in bands]
     )
+    for missing_value in cfg.missing_values:
+        missing = (flux == missing_value) | (error == missing_value)
+        flux[missing] = np.nan
+        error[missing] = np.nan
     ebv = frame[cfg.ebv_column].to_numpy(np.float64) if cfg.ebv_column else None
     return TargetSample(ids, flux, error, ebv, frame[cfg.extra_columns].copy())
 
@@ -617,6 +629,7 @@ def predict(
         "seconds": time.monotonic() - started,
         "reference_rows": len(reference.ids),
         "target_rows": len(target.ids),
+        "target_flux_unit": target_cfg.flux_unit,
         "algorithm": cfg.algorithm.model_dump(mode="json"),
         "resource_sha256": {name: sha256_file(path) for name, path in resources.items()},
     }
