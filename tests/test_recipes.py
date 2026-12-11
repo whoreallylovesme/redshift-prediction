@@ -61,7 +61,7 @@ class RecipesTest(TestCase):
 
     def test_all_shipped_flows(self) -> None:
         flows = sorted(Path("examples/configs").glob("*.yaml"))
-        self.assertEqual({p.stem for p in flows}, {"teddy", "euclid"})
+        self.assertEqual({p.stem for p in flows}, {"teddy", "euclid", "euclid_nnpz"})
         for path in flows:
             with self.subTest(path=str(path)):
                 load_flow(path, check=True)
