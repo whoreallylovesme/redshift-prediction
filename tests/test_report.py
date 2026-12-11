@@ -113,6 +113,8 @@ class ReportTests(unittest.TestCase):
         exported = json.loads((self.path / "metrics.json").read_text())
         self.assertEqual(data["title"], "A </script>")
         self.assertNotIn("<script src=", html)
+        self.assertIn('const densityScale = [[0, "#f7fbff"]', html)
+        self.assertIn('[1, "#08306b"]]', html)
         self.assertEqual(data["rows"][0]["history"][1]["valid.loss"], 0.6)
         self.assertIsNone(exported["rows"][2]["coverage"])
         self.assertEqual(d["rows"][0]["metrics"], exported["rows"][0]["metrics"])
@@ -231,6 +233,36 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(np.sum(chart["density"]["z"]), len(t))
         self.assertLess(len(chart["sample"]["x"]), len(t))
 
+    def test_empty_density_bins_are_transparent(self) -> None:
+        truth = np.linspace(0.0, 1.0, 1000)
+        data = render_report(
+            self.path,
+            [
+                {
+                    "name": "dense",
+                    "split": "held",
+                    "predictions": pd.DataFrame(
+                        {
+                            "id": np.arange(len(truth)),
+                            "truth": truth,
+                            "pred": truth,
+                        }
+                    ),
+                    "id_column": "id",
+                    "truth_column": "truth",
+                    "prediction_column": "pred",
+                }
+            ],
+            PHOTOZ,
+            "density",
+        )
+        chart = data["rows"][0]["slices"]["All objects"]["charts"]
+        self.assertEqual(np.sum(chart["density"]["z"]), len(truth))
+        saved = json.loads((self.path / "report-data.json").read_text())
+        z = saved["rows"][0]["slices"]["All objects"]["charts"]["density"]["z"]
+        self.assertIsNone(z[0][-1])
+        total = sum(value for line in z for value in line if value is not None)
+        self.assertEqual(total, len(truth))
 
     def test_native_missing_predictions_remain_visible_but_unscored(self) -> None:
 
