@@ -1,0 +1,64 @@
+# Official NNPZ quickstart inputs with the DR1 galaxy photo-z algorithm.
+name: Euclid DR1 NNPZ quickstart
+output: runs/euclid_dr1_nnpz_quickstart
+task: photoz.report:PHOTOZ
+methods:
+  nnpz:
+    kind: external
+    model: photoz.methods.nnpz:predict
+    params:
+      reference:
+        directory: external/nnpz-quickstart/QuickStart
+        photometry: QSPhotometry.fits
+        index: QSReferenceSample/index.npy
+        pdz_pattern: QSReferenceSample/pdz_data_{}.npy
+        bands: [lsst/u, lsst/g, lsst/r, lsst/i, lsst/z, euclid/VIS, euclid/Y, euclid/J, euclid/H]
+      algorithm:
+        neighbors: 30
+        amplitude_mu: 0.04
+        amplitude_sigma: 0.2
+        amplitude_max_offset_mag: 1.5
+        prior_floor: 1.0e-10
+        neighbor_weight_floor: 1.0e-3
+        smoothing_sigma: 0.02
+        systematic_flux_fraction: 0.02
+        systematic_as_variance: true
+      target_chunk_size: 16
+      sets:
+        QUICKSTART:
+          catalog: external/nnpz-quickstart/QuickStart/Target.fits
+          id_column: OBJECT_ID
+          flux_columns:
+            lsst/u: FLUX_U_EXT_LSST_TOTAL
+            lsst/g: FLUX_G_EXT_LSST_TOTAL
+            lsst/r: FLUX_R_EXT_LSST_TOTAL
+            lsst/i: FLUX_I_EXT_LSST_TOTAL
+            lsst/z: FLUX_Z_EXT_LSST_TOTAL
+            euclid/VIS: FLUX_DETECTION_TOTAL
+            euclid/Y: FLUX_Y_TOTAL
+            euclid/J: FLUX_J_TOTAL
+            euclid/H: FLUX_H_TOTAL
+          error_columns:
+            lsst/u: FLUXERR_U_EXT_LSST_TOTAL
+            lsst/g: FLUXERR_G_EXT_LSST_TOTAL
+            lsst/r: FLUXERR_R_EXT_LSST_TOTAL
+            lsst/i: FLUXERR_I_EXT_LSST_TOTAL
+            lsst/z: FLUXERR_Z_EXT_LSST_TOTAL
+            euclid/VIS: FLUXERR_DETECTION_TOTAL
+            euclid/Y: FLUXERR_Y_TOTAL
+            euclid/J: FLUXERR_J_TOTAL
+            euclid/H: FLUXERR_H_TOTAL
+          extra_columns: [Ztrue]
+    split: QUICKSTART
+    options: {set_name: QUICKSTART, include_posterior: true}
+    report_from_predictor: true
+    report:
+      id_column: object_id
+      truth_column: Ztrue
+      admitted_column: has_prediction
+      lower_column: phz_70_int_1
+      upper_column: phz_70_int_2
+      status_column: phz_flags
+      ok_statuses: [0]
+      nominal_coverage: 0.70
+      role: validation

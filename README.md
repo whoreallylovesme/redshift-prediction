@@ -11,7 +11,7 @@ uv sync --frozen
 uv run python -m runtime.pipeline --config examples/configs/teddy.yaml --check
 ```
 
-[Teddy](examples/configs/teddy.yaml) обучает CatBoost и CapsNet на A и оценивает их на B. Весь бенчмарк переноса охватывает B, C и D. В коде доступны [CapsNet по Dey et al. (2022)](lib/models/nn/capsnet.py) и [фабрики CNN и ViT на timm](lib/models/nn/factories.py). [Euclid](examples/configs/euclid.yaml) запускает Phosphoros на подготовленной фотометрии `F_VALID`. Для научного запуска нужны данные на сервере. Настройка путей, устройства, MLflow и сборка HTML описаны в [руководстве по пайплайну](docs/agents/common/pipeline.md).
+[Teddy](examples/configs/teddy.yaml) обучает CatBoost и CapsNet на A и оценивает их на B. Весь бенчмарк переноса охватывает B, C и D. В коде доступны [CapsNet по Dey et al. (2022)](lib/models/nn/capsnet.py) и [фабрики CNN и ViT на timm](lib/models/nn/factories.py). [Euclid](examples/configs/euclid.yaml) запускает Phosphoros на подготовленной фотометрии `F_VALID`. [Euclid NNPZ](examples/configs/euclid_nnpz.yaml) воспроизводит DR1-алгоритм на официальном quickstart-наборе. Для научного запуска нужны данные на сервере. Настройка путей, устройства, MLflow и сборка HTML описаны в [руководстве по пайплайну](docs/agents/common/pipeline.md).
 
 ## Документация
 
