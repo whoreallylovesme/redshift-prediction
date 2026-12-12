@@ -1,0 +1,89 @@
+{
+  "format_version": 1,
+  "name": "P_final",
+  "task": "Euclid Q1 photometric redshift",
+  "weights_format": "PyTorch state_dict per member",
+  "architecture": "photoz.models.nn.euclid_clip.BinNet(ITNetwork())",
+  "loader": "photoz.training.euclid_clip_finetune.load_finetuned",
+  "recipe": "configs/flows/euclid_clip_p_final.yaml",
+  "parameters_per_member": 3470473,
+  "state_keys_per_member": 104,
+  "input": {
+    "image": [12, 64, 64],
+    "table_values": [14, 2],
+    "table_descriptor": [14, 18],
+    "redshift_bins": 200,
+    "redshift_space": "log1p(z), equal bins from 0 to log(7)"
+  },
+  "ensemble": {
+    "members": 6,
+    "aggregation": "arithmetic mean of member z predictions"
+  },
+  "training": {
+    "pretrain_rows": 1181164,
+    "finetune_rows": 21156,
+    "epochs": 40,
+    "checkpoint": "last epoch"
+  },
+  "development_zval": {
+    "n": 1071,
+    "status": "historical development validation, not a blind test",
+    "nmad": 0.032254575932301646,
+    "outliers": 0.05695611577964519,
+    "bias": 0.000548287837989887
+  },
+  "upstream_dataset": "https://huggingface.co/datasets/whoreallylovesme/euclid-q1-photoz-1m",
+  "preprocessing": {
+    "normalizers": {
+      "file": "normalizers.json",
+      "bytes": 1565,
+      "sha256": "c951e1699d889c028f746d324552d9e7bacef5b0aaccc35e0398232415432f6c"
+    },
+    "table_descriptor": {
+      "file": "table_descriptor.npy",
+      "shape": [14, 18],
+      "dtype": "float32",
+      "bytes": 1136,
+      "sha256": "0fa64e08eba19f84a8912d9e7f3b2824bd701d1fee10929a9a92ae0e13f5bab5"
+    }
+  },
+  "total_weight_bytes": 83499846,
+  "members": [
+    {
+      "seed": 20261025,
+      "file": "P_final_20261025_state.pt",
+      "bytes": 13916641,
+      "sha256": "b2e968521820bf0789450034e1d3164b41498694401d0d1bb4d172476bed10f0"
+    },
+    {
+      "seed": 20261026,
+      "file": "P_final_20261026_state.pt",
+      "bytes": 13916641,
+      "sha256": "708733de0d04e4ecc53febe9af69042a30d21f2a0b79b8d0e127e2f36c05f118"
+    },
+    {
+      "seed": 20261027,
+      "file": "P_final_20261027_state.pt",
+      "bytes": 13916641,
+      "sha256": "649da6708101d3306a25de4df4a0b9b46114a5e7e9f8883459df7b13143165a7"
+    },
+    {
+      "seed": 20261028,
+      "file": "P_final_20261028_state.pt",
+      "bytes": 13916641,
+      "sha256": "3f6e206ca02e679a5a579c0f59cf9fa1ed14cb126890d5b1313599d283a23844"
+    },
+    {
+      "seed": 20261029,
+      "file": "P_final_20261029_state.pt",
+      "bytes": 13916641,
+      "sha256": "20988c3a5d42d02719320f89227d5c2b3fa8c93eb0327744bccae79e44a6c69b"
+    },
+    {
+      "seed": 20261030,
+      "file": "P_final_20261030_state.pt",
+      "bytes": 13916641,
+      "sha256": "6c44608928d8bdf377dae186a2433877e1bd4506079005d5f12193f6a447750d"
+    }
+  ]
+}

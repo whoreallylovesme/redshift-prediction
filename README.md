@@ -13,6 +13,21 @@ uv run python -m runtime.pipeline --config examples/configs/teddy.yaml --check
 
 [Teddy](examples/configs/teddy.yaml) обучает CatBoost и CapsNet на A и оценивает их на B. Весь бенчмарк переноса охватывает B, C и D. В коде доступны [CapsNet по Dey et al. (2022)](lib/models/nn/capsnet.py) и [фабрики CNN и ViT на timm](lib/models/nn/factories.py). [Euclid](examples/configs/euclid.yaml) запускает Phosphoros на подготовленной фотометрии `F_VALID`. [Euclid NNPZ](examples/configs/euclid_nnpz.yaml) воспроизводит DR1-алгоритм на официальном quickstart-наборе. Для научного запуска нужны данные на сервере. Настройка путей, устройства, MLflow и сборка HTML описаны в [руководстве по пайплайну](docs/agents/common/pipeline.md).
 
+## Модель и открытые данные
+
+Готовый основной ансамбль [P_final](models/euclid_q1/p_final/README.md) хранится в репозитории:
+шесть inference-чекпоинтов, исходные нормировки, SHA-256, инструкция загрузки и ссылка на полный рецепт.
+
+Публичные наборы на Hugging Face:
+
+| Набор | Содержимое |
+| --- | --- |
+| [Euclid Q1 Photo-z 1M](https://huggingface.co/datasets/whoreallylovesme/euclid-q1-photoz-1m) | Историческая F/S-когорта CLIP-1M/P_final: pretrain и supervised-входы |
+| [Euclid Q1 Photo-z 5M](https://huggingface.co/datasets/whoreallylovesme/euclid-q1-photoz-5m) | Расширенный релиз Euclid Q1 с размеченными ролями выборок и provenance |
+| [Teddy/Happy Photo-z](https://huggingface.co/datasets/whoreallylovesme/teddy-happy-photoz) | Изображения и метки Teddy/Happy; available-data релиз с документированными пропусками |
+
+Условия использования исходных каталогов и ограничения конкретных выпусков указаны в карточках наборов.
+
 ## Документация
 
 [Указатель по моделям, данным и работе с проектом](docs/agents/README.md).
