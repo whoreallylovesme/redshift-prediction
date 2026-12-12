@@ -43,7 +43,7 @@ class DocumentationTests(TestCase):
 
     def test_active_docs_do_not_use_removed_entry_points(self) -> None:
         stale = ("configs/flows/", "runtime/train.py", "runtime/inference.py")
-        archive = ROOT / "docs/euclid_q1/README.md"
+        archive = ROOT / "docs/agents/models/euclid_q1/README.md"
         violations = []
         for source in tracked("*.md"):
             if source == archive:

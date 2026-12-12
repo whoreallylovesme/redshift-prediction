@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from lib.utils.log import get_logger
 from lib.utils.utils import check, load_yaml_as
-from photoz.data.euclid_packet import Packet, holdout_tiles
+from photoz.data.euclid_packet import KEYS, Packet, holdout_tiles
 from photoz.data.euclid_transforms import IMAGE_BANDS, IMAGE_SIDE
 
 logger = get_logger()
@@ -32,13 +32,16 @@ ROW_COLUMNS = (
     "table_mask",
     "table_available",
 )
+OLD_KEYS = tuple(k for k in KEYS if k != "image")
 IMAGE_SHAPE = (3 * IMAGE_BANDS, IMAGE_SIDE, IMAGE_SIDE)
+COPY_ROWS = 2048
 
 
 class PretrainStoreConfig(BaseModel):
     keys: Path
     shards_dir: Path
     store_dir: Path
+    stage_dir: Path
     pilot_packet: Path
     extra_packets: list[Path]
     ho_packet: Path
@@ -143,6 +146,70 @@ def write_index(cfg: PretrainStoreConfig) -> None:
     (cfg.store_dir / "shards.json").write_text(json.dumps(shards, indent=1) + "\n")
 
 
+def old_rows(cfg: PretrainStoreConfig) -> list[tuple[Path, NDArray[np.int64]]]:
+    packet = Packet(cfg.pilot_packet)
+    ssl_fit, _, held_tiles, owner = holdout_tiles(packet)
+    fvalid_tiles = np.unique(owner[packet.indices["valid"]])
+    packet.close()
+    sources = [(cfg.pilot_packet, np.sort(ssl_fit))]
+    for path in cfg.extra_packets:
+        with h5py.File(path, "r") as h:
+            owners = h["owner_tile"][:]
+        sources.append(
+            (path, np.flatnonzero(~(np.isin(owners, held_tiles) | np.isin(owners, fvalid_tiles))))
+        )
+    return sources
+
+
+def stage_old(cfg: PretrainStoreConfig) -> None:
+    sources = old_rows(cfg)
+    n = sum(len(rows) for _, rows in sources)
+    cfg.stage_dir.mkdir(parents=True, exist_ok=True)
+    images = np.lib.format.open_memmap(
+        cfg.stage_dir / "old_images_f16.npy",
+        mode="w+",
+        dtype=np.float16,
+        shape=(n, *IMAGE_SHAPE),
+    )
+    arrays: dict[str, Any] = {}
+    ids, fields, offset = [], [], 0
+    for path, rows in sources:
+        breaks = np.flatnonzero(np.diff(rows) != 1) + 1
+        runs = list(zip(np.r_[0, breaks], np.r_[breaks, len(rows)], strict=True))
+        with h5py.File(path, "r") as h:
+            ids.append(h["object_id"][:][rows])
+            fields.append(h["field_code"][:][rows])
+            for key in OLD_KEYS:
+                dataset = h[key]
+                if key not in arrays:
+                    arrays[key] = np.empty((n, *dataset.shape[1:]), dataset.dtype)
+                for start, end in runs:
+                    arrays[key][offset + start : offset + end] = dataset[rows[start:end]]
+            dataset = h["image"]
+            for start, end in runs:
+                for chunk in range(start, end, COPY_ROWS):
+                    chunk_end = min(end, chunk + COPY_ROWS)
+                    images[offset + chunk : offset + chunk_end] = dataset[
+                        rows[chunk:chunk_end]
+                    ].astype(np.float16)
+        offset += len(rows)
+        logger.info("staged %d rows from %s", len(rows), path)
+    images.flush()
+    del images
+    object_id, field_code = np.concatenate(ids), np.concatenate(fields)
+    check(
+        offset == n and np.isin(field_code, [1, 2]).all() and len(np.unique(object_id)) == n,
+        "unique F/S old rows",
+    )
+    np.savez(
+        cfg.stage_dir / "old_arrays.npz",
+        object_id=object_id,
+        field_code=field_code,
+        **arrays,
+    )
+    logger.info("staged %d old rows -> %s", n, cfg.stage_dir)
+
+
 CONFIG = click.option(
     "--config",
     "config_path",
@@ -151,11 +218,22 @@ CONFIG = click.option(
 )
 
 
-@click.command()
+@click.group()
+def cli() -> None:
+    pass
+
+
+@cli.command("index")
 @CONFIG
-def main(config_path: Path) -> None:
+def index_command(config_path: Path) -> None:
     write_index(load_yaml_as(str(config_path), PretrainStoreConfig))
 
 
+@cli.command("stage-old")
+@CONFIG
+def stage_old_command(config_path: Path) -> None:
+    stage_old(load_yaml_as(str(config_path), PretrainStoreConfig))
+
+
 if __name__ == "__main__":
-    main()
+    cli()

@@ -76,6 +76,13 @@ def write_report(outdir: Path, report_data: Record) -> None:
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     data = json_value(report_data)
+    for row in data["rows"]:
+        for slice_data in row["slices"].values():
+            density = slice_data.get("charts", {}).get("density")
+            if density:
+                density["z"] = [
+                    [value if value else None for value in line] for line in density["z"]
+                ]
     payload = json.dumps(data, allow_nan=False, ensure_ascii=False, separators=(",", ":"))
     template = Environment(autoescape=True).from_string(
         files("lib.report").joinpath("view.html").read_text(encoding="utf-8")
