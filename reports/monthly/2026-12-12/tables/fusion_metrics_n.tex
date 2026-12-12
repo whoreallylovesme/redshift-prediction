@@ -1,0 +1,26 @@
+\begin{table}[H]
+\centering\small
+\caption{Четыре варианта на одинаковых выборках поля N. Выбросы — в процентах.}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}lrlrrr@{}}
+\toprule
+\multicolumn{1}{c}{Выборка} & \multicolumn{1}{c}{Объекты} & \multicolumn{1}{c}{Вариант} & \multicolumn{1}{c}{NMAD} & \multicolumn{1}{c}{Выбросы} & \multicolumn{1}{c}{bias} \\
+\midrule
+N, все источники & 43\,832 & A & 0.02741 & 4.00 & +0.00571 \\
+ &  & B & 0.05499 & 20.96 & +0.00730 \\
+ &  & C & 0.04036 & 16.91 & +0.00930 \\
+ &  & D & 0.03604 & 16.73 & +0.00994 \\
+\addlinespace[5pt]
+N: HETDEX & 3\,363 & A & 0.02712 & 3.87 & +0.00974 \\
+ &  & B & 0.04173 & 6.36 & +0.02370 \\
+ &  & C & 0.03091 & 4.82 & +0.01932 \\
+ &  & D & 0.02663 & 4.19 & +0.00818 \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\ifdim\wd\reporttablebox>\linewidth
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\else\usebox{\reporttablebox}\fi
+\end{table}

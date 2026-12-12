@@ -1,0 +1,27 @@
+\begin{table}[H]
+\centering\small
+\caption{Метрики в области ZwCl 1754+6807. Доля выбросов указана в процентах.}
+\setlength{\tabcolsep}{1.5pt}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}lcc@{\hspace{6pt}}ccc@{\hspace{7pt}}ccc@{\hspace{7pt}}ccc@{}}
+\toprule
+& & & \multicolumn{3}{c}{\textcolor{ml}{\textbf{Наша модель}}}
+    & \multicolumn{3}{c}{\textcolor{ppub!80!black}{\textbf{Phosphoros}}}
+    & \multicolumn{3}{c@{}}{\textcolor{poff!75!black}{\textbf{PHZ Euclid}}} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(l){10-12}
+\multicolumn{1}{@{}c}{Обзор} & \multicolumn{1}{c}{Объекты}
+  & \multicolumn{1}{c@{\hspace{6pt}}}{Тайлы}
+  & \multicolumn{1}{c}{NMAD} & \multicolumn{1}{c}{Выбросы} & \multicolumn{1}{c@{\hspace{7pt}}}{bias}
+  & \multicolumn{1}{c}{NMAD} & \multicolumn{1}{c}{Выбросы} & \multicolumn{1}{c@{\hspace{7pt}}}{bias}
+  & \multicolumn{1}{c}{NMAD} & \multicolumn{1}{c}{Выбросы} & \multicolumn{1}{c@{}}{bias} \\
+\midrule
+Все обзоры & $1\,070$ & 8 & $\mathbf{0{,}0339}$ & $15{,}1$ & $+0{,}0099$ & $0{,}0480$ & $19{,}5$ & $-0{,}0049$ & $0{,}0567$ & $20{,}7$ & $-0{,}0318$ \\
+\addlinespace[2pt]
+DESI & $497$ & 8 & $\mathbf{0{,}0211}$ & $1{,}8$ & $+0{,}0060$ & $0{,}0259$ & $2{,}0$ & $-0{,}0052$ & $0{,}0378$ & $2{,}8$ & $-0{,}0318$ \\
+NEP-Wide & $11$ & 2 & $\mathbf{0{,}0203}$ & $0{,}0$ & $-0{,}0135$ & $0{,}0376$ & $9{,}1$ & $-0{,}0120$ & $0{,}0650$ & $9{,}1$ & $-0{,}0522$ \\
+HETDEX & $614$ & 5 & $\mathbf{0{,}0613}$ & $25{,}2$ & $+0{,}0143$ & $0{,}0947$ & $32{,}6$ & $-0{,}0058$ & $0{,}0993$ & $34{,}0$ & $-0{,}0344$ \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\end{table}

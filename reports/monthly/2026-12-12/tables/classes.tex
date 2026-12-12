@@ -1,0 +1,22 @@
+\begin{table}[H]
+\centering\small
+\caption{Отдельный контроль DESI N по спектроскопическим классам. Для нашей модели показаны полный контроль и общие с PHZ объекты. Выбросы — в процентах.}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}lrr@{\hspace{8pt}}rrr@{\hspace{9pt}}rrr@{\hspace{9pt}}rrr@{}}
+\toprule
+& & & \multicolumn{3}{c}{Наша модель, все} & \multicolumn{3}{c}{Наша модель, общие} & \multicolumn{3}{c}{PHZ Euclid, общие} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(l){10-12}
+\multicolumn{1}{c}{Класс DESI} & \multicolumn{1}{c}{Все} & \multicolumn{1}{c}{Общие} & \multicolumn{1}{c}{NMAD} & \multicolumn{1}{c}{Выбросы} & \multicolumn{1}{c}{bias} & \multicolumn{1}{c}{NMAD} & \multicolumn{1}{c}{Выбросы} & \multicolumn{1}{c}{bias} & \multicolumn{1}{c}{NMAD} & \multicolumn{1}{c}{Выбросы} & \multicolumn{1}{c}{bias} \\
+\midrule
+Галактики & 39\,127 & 38\,740 & 0.0272 & 4.37 & +0.0053 & 0.0270 & 4.26 & +0.0054 & 0.0407 & 6.16 & -0.0168 \\
+Квазары & 2\,644 & 2\,614 & 0.1014 & 23.94 & -0.0081 & 0.1005 & 23.53 & -0.0070 & 0.3616 & 68.94 & -0.2871 \\
+Звёзды & 17\,166 & 15\,978 & 0.3870 & 95.54 & +0.6826 & 0.3790 & 97.37 & +0.7068 & 0.1188 & 54.86 & +0.1601 \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\ifdim\wd\reporttablebox>\linewidth
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\else\usebox{\reporttablebox}\fi
+\end{table}

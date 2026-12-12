@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering\small
+\caption{Расширение табличных данных без поля N.}
+\setlength{\tabcolsep}{4pt}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Этап & F & S & Всего & PHZ найден & PHZ конечен \\
+\midrule
+Два миллиона & 1\,000\,000 & 1\,000\,000 & 2\,000\,000 & 1\,989\,964 & 1\,957\,515 \\
+Пять миллионов & 2\,402\,418 & 2\,597\,582 & 5\,000\,000 & 4\,974\,659 & 4\,892\,893 \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\ifdim\wd\reporttablebox>\linewidth
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\else\usebox{\reporttablebox}\fi
+\end{table}

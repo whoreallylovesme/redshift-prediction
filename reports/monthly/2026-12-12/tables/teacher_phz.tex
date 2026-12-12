@@ -1,0 +1,25 @@
+\begin{table}[H]
+\centering\small
+\caption{Сравнение на 8\,216 тестовых объектах DESI поля N. Для каждого метода выбран наиболее вероятный класс. Все метрики — в процентах.}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{lrbox}{\reporttablebox}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\multicolumn{1}{c}{Класс} & \multicolumn{1}{c}{Метод} & \multicolumn{1}{c}{Истинных} & \multicolumn{1}{c}{Precision} & \multicolumn{1}{c}{Recall} & \multicolumn{1}{c}{F1} \\
+\midrule
+\multirow{2}{*}{Звёзды} & Наш классификатор & 2\,305 & 99.00 & 99.26 & 99.13 \\
+ & PHZ Euclid & 2\,305 & 88.86 & 85.86 & 87.33 \\
+\addlinespace[4pt]
+\multirow{2}{*}{Галактики} & Наш классификатор & 5\,537 & 98.99 & 99.06 & 99.03 \\
+ & PHZ Euclid & 5\,537 & 92.22 & 91.66 & 91.94 \\
+\addlinespace[4pt]
+\multirow{2}{*}{Квазары} & Наш классификатор & 374 & 88.74 & 86.36 & 87.53 \\
+ & PHZ Euclid & 374 & 20.37 & 26.47 & 23.02 \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\ifdim\wd\reporttablebox>\linewidth
+\resizebox{\linewidth}{!}{\usebox{\reporttablebox}}
+\else\usebox{\reporttablebox}\fi
+\end{table}
