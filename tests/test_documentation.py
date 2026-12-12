@@ -63,3 +63,32 @@ class DocumentationTests(TestCase):
 
     def test_no_tracked_desktop_database_files(self) -> None:
         self.assertFalse(any(path.name == ".DS_Store" for path in tracked("ai/**")))
+
+    def test_slide_review_guards(self) -> None:
+        text = (ROOT / "ai/skills/research-slides-style/SKILL.md").read_text()
+        for expected in (
+            "обычный интерфейс Google Slides",
+            "Нативные таблицы Google Slides",
+            "один логический шаг",
+            "spec-z",
+            "random init",
+            "Параметры форматирования",
+        ):
+            self.assertIn(expected, text)
+        self.assertNotIn("TabPFN в выбранные для этой версии отчёты не входит", text)
+
+    def test_slide_resource_guide(self) -> None:
+        text = (ROOT / "ai/skills/research-slides-style/RESOURCES.md").read_text()
+        for url in (
+            "https://github.com/K-Dense-AI/scientific-agent-skills",
+            "https://github.com/conorbronsdon/avoid-ai-writing",
+            "https://github.com/ilyautov/humanizer-ru",
+            "https://github.com/pedrohcgs/claude-code-my-workflow",
+            "https://github.com/Noi1r/beamer-skill",
+        ):
+            self.assertIn(url, text)
+        self.assertIn("--genre academic", text)
+        self.assertIn("не доказательство авторства", text)
+        self.assertNotIn("utm_source=", text)
+        readme = (ROOT / "ai/README.md").read_text()
+        self.assertIn("skills/research-slides-style/RESOURCES.md", readme)
