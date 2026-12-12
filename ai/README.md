@@ -8,6 +8,7 @@
 | Подготовить научный отчёт по эксперименту | [make_report](skills/make_report/SKILL.md) | [Шаблон TeX](skills/make_report/template.tex) · [Недельный отчёт](../reports/weekly/2026-11-06/) · [Источники таблиц и рисунков P_final](../docs/agents/models/euclid_q1/README.md#11-отчёт-публикации) |
 | Подготовить месячный отчёт кафедре и календарный план | [make_monthly_report](skills/make_monthly_report/SKILL.md) | [Периоды отчётности по сообщению кафедры](skills/make_monthly_report/CRITERIA.md#сообщение-1023-дословно) · [Пример отчёта и плана](../reports/monthly/2026-11-12/) |
 | Передать другой команде состояние проекта, результаты и свидетельства выполненных проверок | [handoff](skill/handoff/SKILL.md) | [Шаблон передачи](skill/handoff/TEMPLATE.md) · [Проверка полей манифеста и путей](skill/handoff/build_handoff.py) |
+| Подготовить научную презентацию по отчётам и референсу | [research-slides-style](skills/research-slides-style/SKILL.md) | [Внешние инструменты и антислоп-редактура](skills/research-slides-style/RESOURCES.md) |
 
 ## Внешние источники
 
