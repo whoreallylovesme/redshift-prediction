@@ -1,0 +1,26 @@
+{
+ "status": "PREFECT_TRAINING_REPRODUCTION_PASS",
+ "selected": "fused_w0.5",
+ "validation_mean_field_balanced_accuracy": 0.9293104604412681,
+ "model_sha256": "eda1a0d06db5bfd30f77246ba3ebd7e3898f4a3196afc999af11385a32667fc0",
+ "calibrator_sha256": "94e4e56f88d247c03c30104256454ca0441da5c84394627aa8b0654040a93212",
+ "model_matches_frozen": true,
+ "calibrator_matches_frozen": true,
+ "cohort_objects": 18960,
+ "roles": {
+  "train": 9022,
+  "validation": 3223,
+  "calibration": 3374,
+  "test": 3341
+ },
+ "feature_bundle_sha256": "3f3dae978803eb127c96806d398d33d81ab35c821dd7fc1cf20067831293910d",
+ "entrypoint": "runtime.pipeline / photoz.training.euclid_object_classifier:run_method",
+ "environment": {
+  "python": "3.13.15",
+  "scikit-learn": "1.8.0",
+  "numpy": "2.4.2",
+  "scipy": "1.16.3"
+ },
+ "N_files_read": false,
+ "test_target_read": false
+}

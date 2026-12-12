@@ -1,0 +1,21 @@
+# Frozen Euclid object classifier. Replace paths with a prepared feature bundle and optional reference.
+name: Euclid object classification
+output: runs/euclid_object_classifier
+task: photoz.report:OBJECT_CLASSIFICATION
+methods:
+  fs_fused_w05_v1:
+    kind: external
+    model: photoz.methods.euclid_object_classifier:predict
+    options:
+      features: datasets/euclid_q1/classifier/validation_features.npz
+      model_id: euclid_q1/fs_honest_classifier
+      release: v1
+    split: validation
+    report:
+      id_column: object_id
+      prediction_column: y_pred
+      truth_column: null
+      reference: datasets/euclid_q1/classifier/validation_reference.parquet
+      reference_id_column: object_id
+      reference_truth_column: target
+      role: development-validation

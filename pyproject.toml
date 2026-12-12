@@ -51,10 +51,11 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["lib*", "photoz*", "runtime*", "tools*"]
+include = ["lib*", "photoz*", "runtime*", "tools*", "models*"]
 
 [tool.setuptools.package-data]
 "lib.report" = ["view.html"]
+"models" = ["*/*/*", "*/*/*/*"]
 
 [tool.ruff]
 target-version = "py313"
