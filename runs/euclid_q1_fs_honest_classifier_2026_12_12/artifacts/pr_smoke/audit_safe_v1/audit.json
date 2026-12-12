@@ -1,0 +1,19 @@
+{
+ "status": "FS_COHORT_FEATURES_INDEPENDENT_AUDIT_PASS",
+ "checks": 68,
+ "objects": 18960,
+ "roles": {
+  "train": 9022,
+  "validation": 3223,
+  "calibration": 3374,
+  "test": 3341
+ },
+ "components": 85,
+ "cross_role_close_pairs": 0,
+ "producer_cohort_module_imported": false,
+ "producer_feature_module_imported": false,
+ "N_files_read": false,
+ "N_rows_read": false,
+ "test_target_read": false,
+ "source_sha256": "6329c92fe946ccd94434dbbed614073fd5a33492bbf76de2a2b7ee624c539fa6"
+}

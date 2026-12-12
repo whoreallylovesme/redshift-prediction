@@ -1,0 +1,27 @@
+{
+ "status": "FS_MODEL_CALIBRATOR_FROZEN_BEFORE_TEST_AND_N",
+ "selected": "fused_w0.5",
+ "kind": "fused",
+ "class_weight_exponent": 0.5,
+ "feature_dimensions": {
+  "pixel": 84,
+  "pfinal": 514,
+  "fused": 598
+ },
+ "model_sha256": "eda1a0d06db5bfd30f77246ba3ebd7e3898f4a3196afc999af11385a32667fc0",
+ "calibrator_sha256": "94e4e56f88d247c03c30104256454ca0441da5c84394627aa8b0654040a93212",
+ "selection_sha256": "682598176ef6de68d76b9e969789efe63f5a47f71f9a82b7cbede8e5eb0f8dc9",
+ "training_complete_sha256": "f0903964d9286d3b220d37359c384384bf8118bb823206bda6c454988499fbbd",
+ "training_audit_sha256": "d61f955041f149c37cb2292082868bcd3b2027269d1928f2939f07ca6f497de6",
+ "training_audit_checks": 3870,
+ "source_sha256": {
+  "train_grid.py": "3a0c6c49d4be69de530eb53c697e35200cfee3a2251c80ffcfef0ccce0bd2ec8",
+  "training.py": "744b553b0ce74601fd3abd5d471fab59547e75a52236b4e37a6812aa749415f9",
+  "freeze_model.py": "a39c53fbdf13dd3944e39402430cfffb0d50ca7ebd39d79f517b6160bca72a6b"
+ },
+ "test_target_read": false,
+ "test_predictions_written": false,
+ "N_files_read": false,
+ "N_rows_read": false,
+ "N_inference_started": false
+}

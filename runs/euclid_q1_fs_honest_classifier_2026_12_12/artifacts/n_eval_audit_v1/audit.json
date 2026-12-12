@@ -1,0 +1,9 @@
+{
+ "status": "N_EVALUATION_INDEPENDENT_AUDIT_PASS",
+ "checks": 556,
+ "objects": 58937,
+ "producer_evaluation_module_imported": false,
+ "producer_metric_module_imported": false,
+ "N_model_selection_performed": false,
+ "source_sha256": "c0d4fb9ebebf18073f473f446b2b8846ec72e4eaae11e266034cd1f5c20738b0"
+}

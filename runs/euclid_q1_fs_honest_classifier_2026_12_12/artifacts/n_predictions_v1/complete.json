@@ -1,0 +1,26 @@
+{
+ "status": "N_PREDICTIONS_CLOSED_BEFORE_EVALUATION",
+ "objects": 58937,
+ "input_columns": [
+  "object_id",
+  "image_available",
+  "pixel84",
+  "pfinal514"
+ ],
+ "labels_read": false,
+ "N_reference_target_read": false,
+ "PHZ_read": false,
+ "SPE_read": false,
+ "old_N_predictions_read": false,
+ "model_sha256": "eda1a0d06db5bfd30f77246ba3ebd7e3898f4a3196afc999af11385a32667fc0",
+ "calibrator_sha256": "94e4e56f88d247c03c30104256454ca0441da5c84394627aa8b0654040a93212",
+ "freeze_sha256": "0b419587b2510d28e6c135100fdd1247cb818bd239b3dbc9e08427e78fcdc08a",
+ "features_sha256": "755e2c3abcf38db3a8ffe949aa300b13cbe39fc91c4596ee0e0fbb06a24b6e00",
+ "test_evaluation_audit_sha256": "e91ff7301887c85671a8cef42748aef2fa577aeda291586b6d095749500d9124",
+ "predictions_sha256": "aa302110304fc08690f0e6a0b0e0e8502623fc6f3f06122b32a0f0bad8f88383",
+ "source_sha256": {
+  "n_inference.py": "b4b3367f9607336d72ba845a78ab43ae226785d03e5a30b1dc496db0d90db773",
+  "prediction.py": "d31a9d1909d01984d1e20dfabcc4042703db39c032edbef0e07e0819ba2709f0",
+  "predict_n.py": "3915db49618ae0046a420ab9cdeb06c97ea5be69a7b98b315063ba0efc19dff6"
+ }
+}

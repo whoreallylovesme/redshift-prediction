@@ -1,0 +1,116 @@
+{
+ "status": "FS_GUARDED_CLASSIFICATION_COHORT_COMPLETE",
+ "input_objects": 19511,
+ "deduplicated_objects": 18960,
+ "removed_duplicate_detections": 551,
+ "removed_by_class": {
+  "1": 416,
+  "0": 105,
+  "2": 30
+ },
+ "removed_by_source": {
+  "PRIMUS": 513,
+  "SDSS_DR20": 38
+ },
+ "components": 85,
+ "guard_arcsec": 10.0,
+ "split_seed": 20261212,
+ "split_attempt": "single frozen StratifiedGroupKFold(7)",
+ "roles": {
+  "train": {
+   "objects": 9022,
+   "components": 54,
+   "owners": 56,
+   "classes": {
+    "1": 7702,
+    "0": 837,
+    "2": 483
+   },
+   "fields": {
+    "F": 8281,
+    "S": 741
+   },
+   "sources": {
+    "PRIMUS": 8197,
+    "SDSS_DR20": 825
+   },
+   "ids_sha256": "1642ff285e91330d260faeb283678ceb079b7ddad6db4658afb4279d6dc7912d"
+  },
+  "validation": {
+   "objects": 3223,
+   "components": 10,
+   "owners": 11,
+   "classes": {
+    "1": 2841,
+    "0": 247,
+    "2": 135
+   },
+   "fields": {
+    "F": 3037,
+    "S": 186
+   },
+   "sources": {
+    "PRIMUS": 3037,
+    "SDSS_DR20": 186
+   },
+   "ids_sha256": "bdc9e043922651609f9ea51767715a87f94baad4785780f28221184436b1e705"
+  },
+  "calibration": {
+   "objects": 3374,
+   "components": 10,
+   "owners": 11,
+   "classes": {
+    "1": 2962,
+    "0": 276,
+    "2": 136
+   },
+   "fields": {
+    "F": 3188,
+    "S": 186
+   },
+   "sources": {
+    "PRIMUS": 3188,
+    "SDSS_DR20": 186
+   },
+   "ids_sha256": "cba5035203623b803bd9bbd1759e6f2e81e4a497b47c978e51b65df525c90d72"
+  },
+  "test": {
+   "objects": 3341,
+   "components": 11,
+   "owners": 14,
+   "classes": {
+    "1": 2980,
+    "0": 232,
+    "2": 129
+   },
+   "fields": {
+    "F": 3156,
+    "S": 185
+   },
+   "sources": {
+    "PRIMUS": 3156,
+    "SDSS_DR20": 185
+   },
+   "ids_sha256": "c1288beaa56c8cbb4c1727bcc6a98659956f8f1c38ae28bd91ebcd1c2075d8e8"
+  }
+ },
+ "N_files_read": false,
+ "N_rows_read": false,
+ "test_target_use": "stratification only; no fitting, selection, calibration or prediction",
+ "inputs": {
+  "/home/kadyrov/mash/astro/experiments/euclid_q1_qso_improvement_2026_12_07/cohort_v1/train.parquet": "394fd97af58c5a72e1e6dcf8d123e970c8b317ea893ad3a0d21b684a764e0a04",
+  "/home/kadyrov/mash/astro/experiments/euclid_q1_qso_improvement_2026_12_07/cohort_v1/valid.parquet": "d07a46183e518210b1b2562eb02006282f03a5a25cdd458141d139be2db20b1b",
+  "/home/kadyrov/mash/astro/experiments/euclid_q1_qso_improvement_2026_12_07/cohort_v1/test.parquet": "98eafd4144f43b33d84e1bba8eaed2e9926bbff3ab035e1932739bcdf4e5d4b0"
+ },
+ "outputs": {
+  "train.parquet": "8e172cccc648319e174d68f550dfda4c3732e7ddef24b885c018275c5487822d",
+  "validation.parquet": "d8315e85198d13b31597faad21718108eefc937982ff73c8996e9b3e24c3e101",
+  "calibration.parquet": "33973e97aeec84d90f09eeedd40a905d4cdfdfe8b4847295114278098d4bac59",
+  "test.parquet": "1c28ac085b86caee6a75b3ce0adb963cf16d1a1cf8d1a05af4e85601ebd3f687"
+ },
+ "source_sha256": {
+  "cohort.py": "e66ef1ebd7fc169e0e26286bcf88bea39c44eb11cc3cdfcc1dcce16fb73edf7d",
+  "build_cohort.py": "c6686e6f95a9eedf885bb5d97b1b5d04cc4a05ffe50a1d11b42dd2a75aefe98c"
+ },
+ "seconds": 0.98618851788342
+}

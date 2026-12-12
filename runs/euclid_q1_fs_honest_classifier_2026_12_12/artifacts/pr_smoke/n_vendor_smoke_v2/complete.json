@@ -1,0 +1,38 @@
+{
+ "status": "N_TARGET_FREE_FEATURES_COMPLETE",
+ "objects": 8,
+ "full_reference": false,
+ "feature_names": 84,
+ "input_columns": [
+  "object_id",
+  "image_available"
+ ],
+ "labels_read": false,
+ "N_reference_target_read": false,
+ "PHZ_read": false,
+ "SPE_read": false,
+ "old_N_predictions_read": false,
+ "model_sha256": "eda1a0d06db5bfd30f77246ba3ebd7e3898f4a3196afc999af11385a32667fc0",
+ "calibrator_sha256": "94e4e56f88d247c03c30104256454ca0441da5c84394627aa8b0654040a93212",
+ "test_evaluation_audit_sha256": "e91ff7301887c85671a8cef42748aef2fa577aeda291586b6d095749500d9124",
+ "inputs": {
+  "reference": "4dbc80d6b656b813cd06846f80ac78248c23d9f3777abe32b143c42078b52e4b",
+  "raw14": "5e79075711d016b697af890868e13016718e647ead785aadd0d72edd615e3be8",
+  "image_index": "3dbff295c9eb756bae84d7a9eb2b88c92f122223b35163d663c8cea608aa0c09",
+  "state": "b2e968521820bf0789450034e1d3164b41498694401d0d1bb4d172476bed10f0",
+  "normalizers": "c951e1699d889c028f746d324552d9e7bacef5b0aaccc35e0398232415432f6c",
+  "band_descriptors": "0fa64e08eba19f84a8912d9e7f3b2824bd701d1fee10929a9a92ae0e13f5bab5"
+ },
+ "outputs": {
+  "features.npz": "15b1964120df99d509b783e6063bf93377d5732f3ebbdda26887c43e7fad1e97"
+ },
+ "source_sha256": {
+  "n_inference.py": "9ef161ab915f6da5a2776479867cbee02f28c553a6e4a60dcf82cfc862619df3",
+  "n_runtime.py": "84f6d239e04cca9bfd50e8d8ecfb130af1b323c689a453fd614896c15e164d31",
+  "images.py": "d106242dee6e2b8dd4882777782b3d85c842fcf93d3ce0b78dd98d881c0d1d85",
+  "pixel_features.py": "b3dadc57018bfc07b6e58f0bf36174704b5ac8223cceb0037effbfe88b7f037d",
+  "build_n_features.py": "a85284005433c34b7ee356d1bc431629e9bc9477048c8289f0b78551e4c9ebe3"
+ },
+ "gpu_reserved_peak_bytes": 54525952,
+ "seconds": 3.4413503613322973
+}

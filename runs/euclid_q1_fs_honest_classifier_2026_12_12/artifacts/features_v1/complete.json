@@ -1,0 +1,43 @@
+{
+ "status": "FS_TARGET_FREE_CLASSIFICATION_FEATURES_COMPLETE",
+ "objects": 18960,
+ "roles": {
+  "calibration": 3374,
+  "test": 3341,
+  "train": 9022,
+  "validation": 3223
+ },
+ "schema": {
+  "pixel84": 84,
+  "pfinal514": 514,
+  "fused_order": "pixel84 then pfinal514"
+ },
+ "pixel_nan": 58,
+ "labels_read": false,
+ "test_target_read": false,
+ "N_files_read": false,
+ "N_rows_read": false,
+ "inputs": {
+  "cohort": {
+   "train": "8e172cccc648319e174d68f550dfda4c3732e7ddef24b885c018275c5487822d",
+   "validation": "d8315e85198d13b31597faad21718108eefc937982ff73c8996e9b3e24c3e101",
+   "calibration": "33973e97aeec84d90f09eeedd40a905d4cdfdfe8b4847295114278098d4bac59",
+   "test": "1c28ac085b86caee6a75b3ce0adb963cf16d1a1cf8d1a05af4e85601ebd3f687"
+  },
+  "pixel_features": "c91f7dfff25bc02a1630869b4d27fd0b1bd2b172297c4d24f3433bc03b8f25ab",
+  "pixel_index": "630eff13993d74f1e448ff98c92a3837b403353c9a694a8b2b07ba7f11cdf6a4",
+  "pfinal": {
+   "/home/kadyrov/mash/astro/experiments/euclid_q1_photoz_router_2026_12_08/pfinal_train_v2/pfinal_predictions.npz": "166030789a6bebea8d8219f5d30b3079f7646a5cdea6caa6e2a960f08713ab47",
+   "/home/kadyrov/mash/astro/experiments/euclid_q1_photoz_router_2026_12_08/pfinal_valid_v2/pfinal_predictions.npz": "09759088ad8c5c1481fe09855ca9513ffdcdd2a5a3794ce6cae049beebd7c63d",
+   "/home/kadyrov/mash/astro/experiments/euclid_q1_photoz_router_2026_12_08/pfinal_test_v2/pfinal_predictions.npz": "97bbcf41220cb453a46cb25309e88288dc44d66cbf863906f1bc0d5a629ceb2b"
+  }
+ },
+ "outputs": {
+  "features.npz": "3f3dae978803eb127c96806d398d33d81ab35c821dd7fc1cf20067831293910d"
+ },
+ "source_sha256": {
+  "features.py": "6881a8aef706ee3ed9109f7724003d00a093c55aac282e2812e99a108ecf26de",
+  "build_features.py": "c9ed474a90f9ffc2516f1fb72ab9d800a1368df71782756bc80cd539497e42bf"
+ },
+ "seconds": 2.212550062686205
+}

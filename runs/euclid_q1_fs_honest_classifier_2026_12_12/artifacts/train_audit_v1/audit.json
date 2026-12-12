@@ -1,0 +1,11 @@
+{
+ "status": "FS_TRAIN_SELECTION_INDEPENDENT_AUDIT_PASS",
+ "selected": "fused_w0.5",
+ "candidates": 9,
+ "checks": 3870,
+ "producer_training_module_imported": false,
+ "test_target_read": false,
+ "N_files_read": false,
+ "N_rows_read": false,
+ "source_sha256": "c4bb3581ac267dba0d833e721e103d18eb5b8c0faba7456602a63af8ce3516f6"
+}

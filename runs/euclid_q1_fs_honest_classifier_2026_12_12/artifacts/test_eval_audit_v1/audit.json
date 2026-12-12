@@ -1,0 +1,11 @@
+{
+ "status": "FS_TEST_EVALUATION_INDEPENDENT_AUDIT_PASS",
+ "checks": 570,
+ "objects": 3341,
+ "producer_evaluation_module_imported": false,
+ "producer_metric_module_imported": false,
+ "model_selection_performed": false,
+ "N_files_read": false,
+ "N_rows_read": false,
+ "source_sha256": "772867a3a0cfe53d180d945616db3ca8771c31e7bb5db0170a4b451157a75c9f"
+}

@@ -1,0 +1,15 @@
+{
+ "status": "DUPLICATE_SOURCE_GROUPS_CROSSING_OWNERS_ABSENT",
+ "date": "2026-12-12",
+ "input_objects": 19511,
+ "duplicate_source_groups_crossing_owners": 0,
+ "rows_in_such_groups": 0,
+ "effect_on_executed_split": "No repeated (source,source_id) group joined different (field,tile) owners, so dedup-before-components and components-before-dedup produce the same owner linkage for this cohort",
+ "method": "Read-only F/S groupby of materialized source and source_id; owner is the pair (field,tile)",
+ "N_files_read": false,
+ "input_sha256": {
+  "train.parquet": "394fd97af58c5a72e1e6dcf8d123e970c8b317ea893ad3a0d21b684a764e0a04",
+  "valid.parquet": "d07a46183e518210b1b2562eb02006282f03a5a25cdd458141d139be2db20b1b",
+  "test.parquet": "98eafd4144f43b33d84e1bba8eaed2e9926bbff3ab035e1932739bcdf4e5d4b0"
+ }
+}
