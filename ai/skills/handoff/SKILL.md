@@ -44,7 +44,7 @@ Manifest обязан содержать:
 3. Экспортировать полный диалог с redaction:
 
 ```bash
-python ai/skill/handoff/export_dialogue.py \
+python ai/skills/handoff/export_dialogue.py \
   --input <session/wire.jsonl> \
   --output <work/DIALOGUE.jsonl> \
   --receipt <work/DIALOGUE_RECEIPT.json>
@@ -55,7 +55,7 @@ Exporter сохраняет `context.append_message`, `context.append_loop_event
 5. Собрать handoff:
 
 ```bash
-python ai/skill/handoff/build_handoff.py \
+python ai/skills/handoff/build_handoff.py \
   --input <work/handoff.json> \
   --output <work/HANDOFF.md> \
   --receipt <work/SHA256.json>
@@ -67,7 +67,7 @@ python ai/skill/handoff/build_handoff.py \
 
 | Проверка | Команда |
 |---|---|
-| Все behavioral-тесты | `python -m unittest discover -s ai/skill/handoff/tests -p 'test_*.py' -v` |
+| Все behavioral-тесты | `python -m unittest discover -s ai/skills/handoff/tests -p 'test_*.py' -v` |
 | Synthetic example | Запустить exporter/builder для example в новый output |
 | Полнота | Проверить Experiment registry, Data assets, Source map, Operations, Chronology и Dialogue archive |
 | Anti-repeat | Для каждого закрытого эксперимента есть evidence и `do_not_repeat=true` |
