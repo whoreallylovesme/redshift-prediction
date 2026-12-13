@@ -1,0 +1,20 @@
+# F/S-only HGB training, calibration and validation selection.
+name: Euclid object classifier training
+output: runs/euclid_object_classifier_train
+task: photoz.report:OBJECT_CLASSIFICATION
+methods:
+  candidate:
+    kind: external
+    model: photoz.training.euclid_object_classifier:run_method
+    params:
+      cohort_dir: datasets/euclid_q1/classifier/cohort
+      features: datasets/euclid_q1/classifier/features.npz
+      kinds: [pixel, pfinal, fused]
+      class_weight_exponents: [0.0, 0.5, 1.0]
+      seed: 20261212
+    split: validation
+    report:
+      id_column: object_id
+      prediction_column: y_pred
+      truth_column: y_true
+      role: development-validation

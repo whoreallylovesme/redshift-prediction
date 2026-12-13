@@ -17,6 +17,7 @@ COPY lib/ lib/
 COPY runtime/ runtime/
 COPY tools/ tools/
 COPY photoz/ photoz/
+COPY models/ models/
 COPY examples/configs/ examples/configs/
 RUN uv sync --frozen
 

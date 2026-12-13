@@ -7,6 +7,7 @@
 | [TEDDY](../../../examples/configs/teddy.yaml) | Parquet A для обучения и B для оценки, столбец `id` с точным SDSS ObjID. CatBoost использует пять признаков, CapsNet — шестиканальные изображения `<id>.npz` тех же объектов. [Исходные каталоги](https://github.com/COINtoolbox/photoz_catalogues/blob/master/Teddy/README.md) |
 | [Euclid F_VALID](../../../examples/configs/euclid.yaml) | Подготовленная фотометрия, Phosphoros Core, его конфиг и сетки. Метод выдаёт точечный прогноз и PDF. [Ресурсы Euclid](../models/euclid_q1/README.md) |
 | [P_final · исторический полный рецепт](../models/euclid_q1/README.md) | Пакеты F/S, 1M для CLIP, метки, Phosphoros и AuxiliaryData. Запускает CLIP, шесть P_final, inference, классические модели и отчёт. |
+| [Euclid object classifier](../models/euclid_q1/fs_classifier.md) | Frozen HGB из versioned `models/` и feature bundle `object_id,pixel84,pfinal514`. Frozen inference или F/S-only training через `kind: external`. |
 
 ## Команды
 
@@ -130,7 +131,7 @@ Prefect включает в ключ кеша код, параметры ста�
 
 ## Артефакты методов
 
-Для `tabular`, `lightning` и `external` создаётся `methods/<имя>/artifact.json`, когда есть хотя бы один завершённый прогноз внутри каталога метода. У `saved` прогноз уже существует, отдельный манифест для него не создаётся. Версия 1 перечисляет estimator, задачу, публичный конфиг и доступные метаданные датасета (признаки, ID, цель, SHA-256 источника), хеш кода и перечень файлов с относительными путями. Для `external` в него входят прогнозы, а также существующие `provenance.json` и указанная в отчёте история внутри каталога метода. Веса внешнего адаптера проверяйте отдельно. При приёмке откройте `metadata.artifacts` в `report-data.json`: для каждого созданного манифеста там указаны путь и SHA-256. Размеры и SHA-256 перечисленных в нём файлов проверяет [`verify_artifact_manifest`](../../../lib/utils/artifacts.py). При включённом MLflow манифест также сохраняется в артефактах метода.
+Для `tabular`, `lightning` и `external` создаётся `methods/<имя>/artifact.json`, когда есть хотя бы один завершённый прогноз внутри каталога метода. У `saved` прогноз уже существует, отдельный манифест для него не создаётся. Версия 1 перечисляет estimator, задачу, публичный конфиг и доступные метаданные датасета (признаки, ID, цель, SHA-256 источника), хеш кода и перечень файлов с относительными путями. Для `external` в него входят прогнозы, а также существующие `provenance.json` и указанная в отчёте история внутри каталога метода. Веса внешнего адаптера проверяйте отдельно. Для versioned весов используется [model registry](../../../models/README.md) с проверкой манифеста и SHA перед загрузкой. При приёмке откройте `metadata.artifacts` в `report-data.json`: для каждого созданного манифеста там указаны путь и SHA-256. Размеры и SHA-256 перечисленных в нём файлов проверяет [`verify_artifact_manifest`](../../../lib/utils/artifacts.py). При включённом MLflow манифест также сохраняется в артефактах метода.
 
 ## Prefect и MLflow
 
