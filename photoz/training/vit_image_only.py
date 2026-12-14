@@ -383,8 +383,8 @@ def _read_roster_ids(
     check(int(np.count_nonzero(split == "FS")) == counts.FS, "roster FS count mismatch")
     check(int(np.count_nonzero(split == "N")) == counts.N, "roster N count mismatch")
     check(
-        np.array_equal(object_ids[split == "FS"], valid.object_id),
-        "roster FS IDs must equal val_ids",
+        set(object_ids[split == "FS"].tolist()) == set(valid.object_id.tolist()),
+        "roster FS IDs must match val_ids",
     )
     return object_ids, split
 
@@ -423,6 +423,8 @@ def _predict_frozen(
     states = _state_paths(recipe, out_dir)
     object_ids, split = _read_roster_ids(recipe, valid)
     fs_positions = np.flatnonzero(split == "FS")
+    fs_source = pd.Index(valid.object_id).get_indexer(object_ids[fs_positions])
+    check(bool((fs_source >= 0).all()), "zval coverage mismatch")
     north_positions = np.flatnonzero(split == "N")
     north_ids = object_ids[north_positions]
     north = EuclidQ1Dataset(
@@ -439,8 +441,8 @@ def _predict_frozen(
         for seed_index, state_path in enumerate(states):
             model = load_frozen_state(state_path, device)
             fs_pdf, fs_medians = _predict_array(model, valid, device, recipe.batch)
-            probabilities[seed_index, fs_positions] = fs_pdf
-            medians[seed_index, fs_positions] = fs_medians
+            probabilities[seed_index, fs_positions] = fs_pdf[fs_source]
+            medians[seed_index, fs_positions] = fs_medians[fs_source]
             for start in range(0, len(north_ids), recipe.batch):
                 end = min(start + recipe.batch, len(north_ids))
                 values = north.batch(north_rows[start:end])

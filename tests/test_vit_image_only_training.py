@@ -130,12 +130,12 @@ def write_inputs(
     )
     roster = pd.DataFrame(
         {
-            "object_id": np.array([303, 202, 301, 201, 302], dtype=np.int64),
+            "object_id": np.array([303, 201, 301, 202, 302], dtype=np.int64),
             "split": np.array(["N", "FS", "N", "FS", "N"]),
         }
     )
     if roster_columns:
-        roster["z"] = np.array([0.7, 0.5, 0.8, 0.6, 0.9])
+        roster["z"] = np.array([0.7, 0.6, 0.8, 0.5, 0.9])
         roster["tile"] = np.array([13, 11, 13, 11, 13], dtype=np.int64)
     roster.to_parquet(root / "roster.parquet", index=False)
 
@@ -288,7 +288,7 @@ class VitImageOnlyTrainingTest(TestCase):
                 probabilities = saved["seed_probabilities"]
                 medians = saved["seed_medians_z"]
                 np.testing.assert_array_equal(
-                    saved["object_id"], [303, 202, 301, 201, 302], strict=True
+                    saved["object_id"], [303, 201, 301, 202, 302], strict=True
                 )
                 self.assertEqual(probabilities.shape, (2, 5, 200))
                 self.assertEqual(probabilities.dtype, np.dtype(np.float32))
@@ -307,7 +307,7 @@ class VitImageOnlyTrainingTest(TestCase):
                 expected_point = saved["point_z"]
             frame = pd.read_parquet(result)
             self.assertEqual(list(frame.columns), ["object_id", "split", "z", "tile", "y_pred"])
-            np.testing.assert_array_equal(frame["object_id"], [303, 202, 301, 201, 302])
+            np.testing.assert_array_equal(frame["object_id"], [303, 201, 301, 202, 302])
             np.testing.assert_allclose(frame["y_pred"], expected_point, rtol=0, atol=1e-12)
             broken = root / "broken.pt"
             state = torch.load(out / "tiny_11_state.pt", weights_only=True)
