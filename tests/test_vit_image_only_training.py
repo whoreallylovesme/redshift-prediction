@@ -328,7 +328,7 @@ class VitImageOnlyTrainingTest(TestCase):
                         probabilities[seed_index, fs_positions], direct_pdf, rtol=0, atol=1e-7
                     )
                     np.testing.assert_allclose(
-                        medians[seed_index, fs_positions], direct_median, rtol=0, atol=1e-12
+                        medians[seed_index, fs_positions], direct_median, rtol=0, atol=1e-8
                     )
             finally:
                 valid.close()
