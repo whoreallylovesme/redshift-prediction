@@ -323,12 +323,14 @@ class VitImageOnlyTrainingTest(TestCase):
                     model = load_frozen_state(out / f"tiny_{seed}_state.pt", torch.device("cpu"))
                     with torch.inference_mode():
                         direct_pdf = torch.softmax(model(image, available).float(), dim=1).numpy()
-                    direct_median = np.expm1(bin_summary(direct_pdf)[0])
                     np.testing.assert_allclose(
                         probabilities[seed_index, fs_positions], direct_pdf, rtol=0, atol=1e-7
                     )
+                    saved_median = np.expm1(
+                        bin_summary(probabilities[seed_index, fs_positions])[0]
+                    )
                     np.testing.assert_allclose(
-                        medians[seed_index, fs_positions], direct_median, rtol=0, atol=1e-8
+                        medians[seed_index, fs_positions], saved_median, rtol=0, atol=1e-12
                     )
             finally:
                 valid.close()
