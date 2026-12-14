@@ -1,0 +1,68 @@
+{
+  "image": {
+    "scale_ujy": [
+      0.0016443681670352817,
+      0.0030062998412176967,
+      0.003025274258106947,
+      0.0035166075685992837
+    ],
+    "scale_fallback_RMS": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "mean": [
+      0.9155174654017608,
+      1.0674886138545736,
+      1.1846209069201332,
+      1.2566320021768735,
+      1.087340950501918,
+      1.6287446576339903,
+      1.5480817339197996,
+      1.4669527709423347
+    ],
+    "std": [
+      1.4524310489458927,
+      1.4640120676012438,
+      1.5091680800048828,
+      1.5192468661929523,
+      2.584425440223902,
+      1.4311860545101966,
+      1.5803398066793073,
+      1.550264525890642
+    ],
+    "observed_pixels": [
+      72945664,
+      72945664,
+      72945664,
+      72945664,
+      72945664,
+      72945664,
+      72945664,
+      72945664
+    ],
+    "fit_population": "available supervised FTRAIN images only",
+    "scale_definition": "exact median abs observed physical flux; positive RMS median fallback"
+  },
+  "table": {
+    "physical_scale_ujy": 1.0,
+    "mean": [
+      3.191712037210483,
+      0.3449568209808327
+    ],
+    "std": [
+      1.389787673456824,
+      0.7868748344712925
+    ],
+    "pool": "all observed FTRAIN physical filters; same two scalars for every filter"
+  },
+  "spectrum": {
+    "floor_cgs": 1.1158157747263624e-24,
+    "floor_fitted_on": "present SSL F/S bins only",
+    "per_object": "centre median;scale=max(1.4826MAD,medianRMS,floor)",
+    "metadata_unit_cgs": 1e-16
+  },
+  "no_N_fitting": true,
+  "no_FVALID_fitting": true
+}
