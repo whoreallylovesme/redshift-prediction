@@ -1,0 +1,113 @@
+{
+ "learner": "annz",
+ "params": {
+  "hidden": [
+   10,
+   10
+  ],
+  "activation": "tanh",
+  "optimizer": "LBFGS strong_wolfe",
+  "committee": 5,
+  "internal_validation": 0.2
+ },
+ "target": "z",
+ "seed": 20261027,
+ "rows": {
+  "F_TRAIN": {
+   "n": 17723,
+   "translated": 17704
+  },
+  "CDFS": {
+   "n": 2092,
+   "translated": 2091
+  },
+  "MUSE": {
+   "n": 780,
+   "translated": 711
+  },
+  "HO_S": {
+   "n": 386,
+   "translated": 0
+  },
+  "F_VALID": {
+   "n": 1095,
+   "translated": 1093
+  },
+  "n_train": 21020
+ },
+ "n_features": 27,
+ "fvalid_nmad": 0.05836947147220841,
+ "log": {},
+ "seconds": 83.5336484387517,
+ "star_selection": {
+  "path": "runs/euclid_clip_p_final_no_stars/selection/selection.npz",
+  "sha256": "75b74056faf0eb8feb48e23b1a4de555b6f576530e79ebd81dcc630eba27d132",
+  "counts": {
+   "f_train": {
+    "input": 17809,
+    "kept": 17723,
+    "removed": 86
+   },
+   "cdfs": {
+    "input": 2130,
+    "kept": 2092,
+    "removed": 38
+   },
+   "muse": {
+    "input": 800,
+    "kept": 780,
+    "removed": 20
+   },
+   "hos": {
+    "input": 387,
+    "kept": 386,
+    "removed": 1
+   },
+   "valid": {
+    "input": 1101,
+    "kept": 1095,
+    "removed": 6
+   },
+   "zval": {
+    "input": 1056,
+    "kept": 1056,
+    "removed": 0
+   },
+   "north": {
+    "input": 7253,
+    "kept": 7252,
+    "removed": 1
+   },
+   "nb": {
+    "input": 29623,
+    "kept": 29606,
+    "removed": 17
+   },
+   "d2": {
+    "input": 1085,
+    "kept": 1083,
+    "removed": 2
+   },
+   "d3": {
+    "input": 744,
+    "kept": 744,
+    "removed": 0
+   },
+   "d4": {
+    "input": 1308,
+    "kept": 1294,
+    "removed": 14
+   },
+   "d5": {
+    "input": 748,
+    "kept": 727,
+    "removed": 21
+   },
+   "h6": {
+    "input": 18155,
+    "kept": 17300,
+    "removed": 855
+   }
+  }
+ }
+}
