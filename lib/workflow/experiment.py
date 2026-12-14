@@ -407,6 +407,56 @@ def stage_history(flow_id: str) -> list[dict[str, Any]]:
     ]
 
 
+def required_pair_failures(config: Experiment, report: dict[str, Any]) -> list[str]:
+    failures: list[str] = []
+    pairs = report.get("pairs", [])
+    for required in config.required_pairs:
+        label = f"required pair {required.a}/{required.b} {required.split}"
+        pair = next(
+            (
+                value
+                for value in pairs
+                if (
+                    (value.get("a"), value.get("b"))
+                    in ((required.a, required.b), (required.b, required.a))
+                )
+                and value.get("split") == required.split
+            ),
+            None,
+        )
+        if pair is None:
+            failures.append(f"{label}: comparison missing")
+            continue
+        slices = pair.get("slices", {})
+        for slice_name, expected in required.counts.items():
+            panel = slices.get(slice_name)
+            if panel is None:
+                failures.append(f"{label}/{slice_name}: panel missing")
+                continue
+            if panel.get("shared_ids") != expected or panel.get("count") != expected:
+                failures.append(f"{label}/{slice_name}: expected {expected} shared evaluated IDs")
+                continue
+            metrics = [panel.get("a"), panel.get("b")]
+            if any(
+                not isinstance(values, dict)
+                or not values
+                or any(value is None for value in values.values())
+                for values in metrics
+            ):
+                failures.append(f"{label}/{slice_name}: metrics missing")
+                continue
+            if config.bootstrap_replicates:
+                intervals = panel.get("ci95") or {}
+                if any(
+                    not isinstance(intervals.get(metric), list)
+                    or len(intervals[metric]) != 2
+                    or any(value is None for value in intervals[metric])
+                    for metric in metrics[0]
+                ):
+                    failures.append(f"{label}/{slice_name}: bootstrap intervals missing")
+    return failures
+
+
 def finalize_artifacts(
     config: Experiment,
     directory: Path,
@@ -428,6 +478,8 @@ def finalize_artifacts(
         out = directory / "methods" / name
         rows = [row for row in rows if Path(row["predictions"]).is_relative_to(out)]
         if not rows:
+            if isinstance(method, External) and method.required_artifacts:
+                raise ValueError(f"Required external predictions must belong to {out}")
             continue
         names = {
             "tabular": ("model.pkl", "train_report.json"),
@@ -440,6 +492,12 @@ def finalize_artifacts(
             "external": ("provenance.json",),
         }
         paths = [out / item for item in names[method.kind]]
+        if isinstance(method, External):
+            required = [out / item for item in method.required_artifacts]
+            missing = [path for path in required if not path.is_file()]
+            if missing:
+                raise FileNotFoundError(f"Required external artifacts missing: {missing}")
+            paths.extend(required)
         paths.extend(Path(row["predictions"]) for row in rows)
         for row in rows:
             history = row.get("history")
@@ -593,6 +651,7 @@ def experiment(config: Experiment) -> Path:
         failures.extend(
             f"{p['a']} / {p['b']}" for p in report["pairs"] if p.get("status") == "failed"
         )
+        failures.extend(required_pair_failures(config, report))
         finished = True
     finally:
         finish_with_snapshots(
