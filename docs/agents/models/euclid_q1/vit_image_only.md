@@ -6,6 +6,8 @@
 
 До заморозки прогнозов архитектура, параметры обучения и evaluation contract фиксированы. North уже использовался в разработке предыдущих моделей и считается historically exposed development-оценкой, а не новым blind test.
 
+Follow-up: [протокол ViT-4 depth control и BandViT-4](vit_architecture.md).
+
 ## Модель
 
 `ImageOnlyViT` содержит:

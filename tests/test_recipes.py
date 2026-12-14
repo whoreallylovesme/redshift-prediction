@@ -69,6 +69,7 @@ class RecipesTest(TestCase):
                 "euclid_nnpz",
                 "euclid_object_classifier",
                 "euclid_object_classifier_train",
+                "euclid_vit_architecture",
                 "euclid_vit_image_only",
             },
         )

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -19,14 +19,15 @@ from lib.utils.artifacts import sha256_file
 from lib.utils.torch_utils import configure_torch
 from lib.utils.utils import check, load_yaml_as, pick_device
 from lib.workflow.data import code_version
+from photoz.models.nn.euclid_band_vit import BandAwareViT
 from photoz.models.nn.euclid_clip import EDGES, bin_summary, soft_target
 from photoz.models.nn.euclid_vit import ImageOnlyViT
 from photoz.training.euclid_clip_finetune import photoz_metrics, z_weights
 from photoz.training.euclid_clip_recipe import reset_rng, schedule_lr, state_copy
 
-PARAMETER_COUNT = 3_004_040
 PRODUCTION_SEEDS = [20261025, 20261026, 20261027, 20261028, 20261029, 20261030]
 
+type VitModel = ImageOnlyViT | BandAwareViT
 type FloatArray = npt.NDArray[np.float64]
 type ImageArray = npt.NDArray[np.float32]
 type BoolArray = npt.NDArray[np.bool_]
@@ -59,6 +60,8 @@ class VitImageOnlyRecipe(BaseModel):
     evaluation_roster: Path
     seeds: list[int] = Field(default_factory=lambda: PRODUCTION_SEEDS.copy(), min_length=1)
     tag: str = Field(default="vit_image_only", pattern=r"^[A-Za-z0-9_-]+$")
+    architecture: Literal["vit", "band_vit"] = "vit"
+    depth: int = Field(default=6, ge=1)
     epochs: int = Field(default=40, ge=1)
     batch: int = Field(default=128, ge=1, validation_alias=AliasChoices("batch", "batch_size"))
     lr: float = Field(default=3e-4, gt=0)
@@ -88,6 +91,22 @@ class SplitData:
     z: FloatArray
     image: ImageArray
     image_available: BoolArray
+
+
+def build_model(architecture: Literal["vit", "band_vit"] = "vit", depth: int = 6) -> VitModel:
+    if architecture == "vit":
+        return ImageOnlyViT(depth=depth)
+    if architecture == "band_vit":
+        return BandAwareViT(depth=depth)
+    raise ValueError(f"unsupported architecture: {architecture}")
+
+
+def _parameter_count(model: VitModel) -> int:
+    return sum(parameter.numel() for parameter in model.parameters())
+
+
+def _recipe_parameter_count(recipe: VitImageOnlyRecipe) -> int:
+    return _parameter_count(build_model(recipe.architecture, recipe.depth))
 
 
 def _resolve_input(config_path: Path, value: Path) -> Path:
@@ -208,7 +227,7 @@ def _load_training_data(recipe: VitImageOnlyRecipe) -> tuple[SplitData, SplitDat
 
 
 def _predict_batch(
-    model: ImageOnlyViT,
+    model: VitModel,
     images: ImageArray,
     available: BoolArray,
     device: torch.device,
@@ -227,7 +246,7 @@ def _predict_batch(
 
 
 def _predict_array(
-    model: ImageOnlyViT,
+    model: VitModel,
     data: SplitData,
     device: torch.device,
     batch: int,
@@ -244,7 +263,7 @@ def _predict_array(
 
 
 def _evaluate(
-    model: ImageOnlyViT,
+    model: VitModel,
     valid: SplitData,
     device: torch.device,
     batch: int,
@@ -262,8 +281,8 @@ def _fit_seed(
     out_dir: Path,
 ) -> Path:
     reset_rng(seed + 9000)
-    model = ImageOnlyViT().to(device)
-    check(sum(p.numel() for p in model.parameters()) == PARAMETER_COUNT, "ViT parameter count")
+    model = build_model(recipe.architecture, recipe.depth).to(device)
+    parameter_count = _parameter_count(model)
     reset_rng(seed + 3000)
     optimizer = torch.optim.AdamW(model.parameters(), lr=recipe.lr, weight_decay=recipe.wd)
     generator = torch.Generator(device=device).manual_seed(seed + 4000)
@@ -314,7 +333,7 @@ def _fit_seed(
         {
             "seed": seed,
             "last_epoch": recipe.epochs,
-            "parameter_count": PARAMETER_COUNT,
+            "parameter_count": parameter_count,
             "counts": recipe.expected_counts.model_dump(mode="json"),
             "recipe": recipe.model_dump(mode="json"),
             "state_sha256": sha256_file(state_path),
@@ -324,8 +343,14 @@ def _fit_seed(
     return state_path
 
 
-def load_frozen_state(path: Path, device: torch.device) -> ImageOnlyViT:
-    model = ImageOnlyViT()
+def load_frozen_state(
+    path: Path,
+    device: torch.device,
+    *,
+    architecture: Literal["vit", "band_vit"] = "vit",
+    depth: int = 6,
+) -> VitModel:
+    model = build_model(architecture, depth)
     state = torch.load(path, map_location="cpu", weights_only=True)
     model.load_state_dict(state, strict=True)
     model.to(device).eval()
@@ -340,11 +365,36 @@ def _state_hashes(paths: list[Path]) -> dict[str, str]:
     return {path.name: sha256_file(path) for path in paths}
 
 
+def _verify_model_identity(
+    recipe: VitImageOnlyRecipe, closure: dict[str, Any], kind: str
+) -> None:
+    version = closure.get("schema_version")
+    if version is None:
+        check("architecture" not in closure and "depth" not in closure, f"{kind} legacy schema")
+        check(recipe.architecture == "vit", f"{kind} architecture mismatch")
+        check(recipe.depth == 6, f"{kind} depth mismatch")
+        if "parameter_count" in closure:
+            check(closure["parameter_count"] == 3_004_040, f"{kind} parameter count mismatch")
+        else:
+            check(kind == "prediction closure", f"{kind} parameter count required")
+        return
+    check(version == 2, f"{kind} schema version mismatch")
+    check(
+        closure.get("architecture") == recipe.architecture, f"{kind} architecture mismatch"
+    )
+    check(closure.get("depth") == recipe.depth, f"{kind} depth mismatch")
+    check(
+        closure.get("parameter_count") == _recipe_parameter_count(recipe),
+        f"{kind} parameter count mismatch",
+    )
+
+
 def _verify_training_closure(recipe: VitImageOnlyRecipe, out_dir: Path) -> None:
     path = out_dir / "training_complete.json"
     if not path.is_file():
         raise FileNotFoundError(f"training closure is required: {path}")
     closure = _read_json(path)
+    _verify_model_identity(recipe, closure, "training closure")
     check(closure.get("seeds") == recipe.seeds, "training closure seeds mismatch")
     check(closure.get("north_reference_read") is False, "invalid training closure reference flag")
     check(closure.get("state_sha256") == _state_hashes(_state_paths(recipe, out_dir)), "state hash")
@@ -356,11 +406,15 @@ def _write_training_closure(
     out_dir: Path,
     states: list[Path],
 ) -> None:
+    parameter_count = _recipe_parameter_count(recipe)
     _write_json(
         out_dir / "training_complete.json",
         {
+            "schema_version": 2,
             "seeds": recipe.seeds,
-            "parameter_count": PARAMETER_COUNT,
+            "architecture": recipe.architecture,
+            "depth": recipe.depth,
+            "parameter_count": parameter_count,
             "last_epoch": recipe.epochs,
             "counts": recipe.expected_counts.model_dump(mode="json"),
             "state_sha256": _state_hashes(states),
@@ -421,6 +475,7 @@ def _predict_frozen(
 ) -> None:
     _verify_training_closure(recipe, out_dir)
     states = _state_paths(recipe, out_dir)
+    parameter_count = _recipe_parameter_count(recipe)
     object_ids, split = _read_roster_ids(recipe, valid)
     fs_positions = np.flatnonzero(split == "FS")
     fs_source = pd.Index(valid.object_id).get_indexer(object_ids[fs_positions])
@@ -439,7 +494,9 @@ def _predict_frozen(
         _id_vector(north.array("object_id"), "test_n object_id")
         north_rows = north.rows_for_ids(north_ids)
         for seed_index, state_path in enumerate(states):
-            model = load_frozen_state(state_path, device)
+            model = load_frozen_state(
+                state_path, device, architecture=recipe.architecture, depth=recipe.depth
+            )
             fs_pdf, fs_medians = _predict_array(model, valid, device, recipe.batch)
             probabilities[seed_index, fs_positions] = fs_pdf[fs_source]
             medians[seed_index, fs_positions] = fs_medians[fs_source]
@@ -474,8 +531,12 @@ def _predict_frozen(
     _write_json(
         out_dir / "prediction_complete.json",
         {
+            "schema_version": 2,
             "rows": len(object_ids),
             "seeds": recipe.seeds,
+            "architecture": recipe.architecture,
+            "depth": recipe.depth,
+            "parameter_count": parameter_count,
             "prediction_sha256": sha256_file(predictions_path),
             "state_sha256": _state_hashes(states),
             "north_reference_read": False,
@@ -488,6 +549,7 @@ def _verify_prediction_closure(recipe: VitImageOnlyRecipe, out_dir: Path) -> Non
     if not path.is_file():
         raise FileNotFoundError(f"prediction closure is required before reference export: {path}")
     closure = _read_json(path)
+    _verify_model_identity(recipe, closure, "prediction closure")
     check(closure.get("seeds") == recipe.seeds, "prediction closure seeds mismatch")
     check(closure.get("rows") == recipe.expected_counts.total, "prediction closure row count")
     check(closure.get("north_reference_read") is False, "invalid prediction closure reference flag")
@@ -514,6 +576,7 @@ def export_reference(recipe: VitImageOnlyRecipe, out_dir: Path) -> Path:
     frame = frame.loc[:, ["object_id", "split", "z", "tile", "y_pred"]]
     frame.to_parquet(output_path, index=False)
     states = _state_paths(recipe, out_dir)
+    parameter_count = _recipe_parameter_count(recipe)
     _write_json(
         out_dir / "provenance.json",
         {
@@ -521,7 +584,7 @@ def export_reference(recipe: VitImageOnlyRecipe, out_dir: Path) -> Path:
             "seeds": recipe.seeds,
             "counts": recipe.expected_counts.model_dump(mode="json"),
             "params": recipe.model_dump(mode="json"),
-            "parameter_count": PARAMETER_COUNT,
+            "parameter_count": parameter_count,
             "source_sha256": code_version(["photoz.training.vit_image_only:run_method"]),
             "state_sha256": _state_hashes(states),
             "prediction_sha256": sha256_file(out_dir / "predictions.npz"),
