@@ -1,0 +1,79 @@
+{
+ "status": "PASS",
+ "union": 81209,
+ "selection_sha256": "75b74056faf0eb8feb48e23b1a4de555b6f576530e79ebd81dcc630eba27d132",
+ "zval_exact_baseline_minus_star": true,
+ "all_kept_nonstar": true,
+ "counts": {
+  "f_train": {
+   "input": 17809,
+   "kept": 17723,
+   "removed": 86
+  },
+  "valid": {
+   "input": 1101,
+   "kept": 1095,
+   "removed": 6
+  },
+  "cdfs": {
+   "input": 2130,
+   "kept": 2092,
+   "removed": 38
+  },
+  "muse": {
+   "input": 1253,
+   "kept": 1192,
+   "removed": 61
+  },
+  "hos": {
+   "input": 1253,
+   "kept": 1192,
+   "removed": 61
+  },
+  "zval": {
+   "input": 1071,
+   "kept": 1056,
+   "removed": 15
+  },
+  "north": {
+   "input": 7253,
+   "kept": 7252,
+   "removed": 1
+  },
+  "nb": {
+   "input": 29623,
+   "kept": 29606,
+   "removed": 17
+  },
+  "ho": {
+   "input": 1253,
+   "kept": 1192,
+   "removed": 61
+  },
+  "d2": {
+   "input": 1085,
+   "kept": 1083,
+   "removed": 2
+  },
+  "d3": {
+   "input": 744,
+   "kept": 744,
+   "removed": 0
+  },
+  "d4": {
+   "input": 1308,
+   "kept": 1294,
+   "removed": 14
+  },
+  "d5": {
+   "input": 748,
+   "kept": 727,
+   "removed": 21
+  },
+  "h6": {
+   "input": 18155,
+   "kept": 17300,
+   "removed": 855
+  }
+ }
+}
