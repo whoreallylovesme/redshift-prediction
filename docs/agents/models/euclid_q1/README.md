@@ -1,6 +1,7 @@
 # Euclid Q1. Модель P_final и отчёт от 6 ноября 2026 года
 
 Отдельный классификатор STAR/GALAXY/QSO и его versioned release описаны в [model card](fs_classifier.md).
+Протокол эксперимента с удалением predicted STAR: [P_final_no_stars](no_stars.md).
 
 P_final объединяет шесть моделей, дообученных на F/S после CLIP-предобучения. Для переноса на
 поле N фотометрию F/S переводили в систему фильтров UNIONS. На N сравнивали ансамбль с

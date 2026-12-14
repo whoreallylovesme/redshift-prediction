@@ -19,6 +19,7 @@ from photoz.data.euclid_report import (
     HETDEX_SOURCE,
     NORTH_SETS,
     NORTH_SOURCE,
+    PRIMARY_STRATUM,
     VALID_SET,
     ZVAL_SET,
     ReportConfig,
@@ -37,14 +38,18 @@ from photoz.data.euclid_report import (
     phosphoros_points,
     phosphoros_series,
     run_names,
+    selection_facts,
     sources_frame,
     zval_inputs,
+    zval_tiles,
 )
 from photoz.euclid_eval import (
     COMPARATORS,
     classical_metrics,
     comparison_results,
     hetdex_results,
+    paired_baseline,
+    paired_baseline_blocks,
     source_metrics,
     zval_metrics,
 )
@@ -198,12 +203,19 @@ def interactive_methods(
     return methods
 
 
+def _same_truth(left: np.ndarray, right: np.ndarray) -> bool:
+    return bool(np.array_equal(left, right, equal_nan=True))
+
+
 def build_report(config_path: Path) -> None:
+    from photoz.data.star_selection import load_star_selection
+
     cfg = load_yaml_as(str(config_path), ReportConfig)
     check(set(cfg.learners) <= set(CLASSIC), f"classical learners within {sorted(CLASSIC)}")
     figures = cfg.out_dir / "figures"
     figures.mkdir(parents=True, exist_ok=True)
-    preds = load_predictions(cfg.pred_dir, cfg.tag, cfg.seeds)
+    selection = load_star_selection(cfg.star_selection)
+    preds = load_predictions(cfg.pred_dir, cfg.tag, cfg.seeds, selection=selection)
     metas = load_metas(cfg.meta_dir, cfg.tag, cfg.seeds)
     nt = north_table(cfg.north_labels)
     pub = phosphoros_series(cfg.phosphoros.files)
@@ -212,15 +224,16 @@ def build_report(config_path: Path) -> None:
     hetdex = hetdex_frame(cfg, preds[HETDEX_SET], include_incomplete=True)
     n = north.loc[np.isfinite(north[["z", *COMPARATORS]]).all(axis=1)]
     hx = hetdex.loc[np.isfinite(hetdex[["z", "ml", "ppub", "poff"]]).all(axis=1) & (hetdex.z > 0)]
-    logger.info(json.dumps({"dist": fig_dist(figures, field_labels(cfg, hx))}))
+    logger.info(json.dumps({"dist": fig_dist(figures, field_labels(cfg, hx, selection=selection))}))
     fig_scatter(figures, n, "Поле N, надёжные метки DESI", "fig_scatter_N.pdf", SCATTER_ZMAX)
     classical = {
         k: classical_series(cfg.classical_dir / k / "predictions.npz") for k in cfg.learners
     }
-    cl_frame, cl_sets = classical_frames(cfg, n, hx, preds, nt, classical)
+    cl_frame, cl_sets = classical_frames(cfg, n, hx, preds, nt, classical, selection=selection)
     cl = classical_metrics(cl_frame, cfg.learners, cl_sets)
     eligible = sources_frame(
-        cfg, north, hetdex, preds, nt, pub, zpf, classical, include_incomplete=True
+        cfg, north, hetdex, preds, nt, pub, zpf, classical,
+        include_incomplete=True, selection=selection,
     )
     columns = ["z", *COMPARATORS, *cfg.learners]
     dall = eligible.loc[np.isfinite(eligible[columns]).all(axis=1) & (eligible.z > 0)]
@@ -229,14 +242,52 @@ def build_report(config_path: Path) -> None:
     fig_scatter(figures, dall, "Поле N, все метки", "fig_scatter_Nall.pdf", SCATTER_ZMAX)
     fig_baselines(figures, ns)
     first = metas[next(iter(metas))]
+    zval, val_methods = zval_inputs(cfg, metas, preds[ZVAL_SET], selection=selection)
+    blocks = eval_blocks(cfg, preds, nt, selection=selection)
+    h6_inputs = hetdex_inputs(cfg, preds[HETDEX_SET], selection=selection)
+    facts = label_facts(cfg, first, int(len(n)), int(len(hx)), selection=selection)
+    if selection is not None:
+        facts["star_selection"] = selection_facts(selection, preds)
+    if cfg.baseline_tag is not None:
+        assert cfg.baseline_pred_dir is not None and cfg.baseline_meta_dir is not None
+        baseline_preds = load_predictions(
+            cfg.baseline_pred_dir, cfg.baseline_tag, cfg.seeds, selection=selection
+        )
+        baseline_metas = load_metas(cfg.baseline_meta_dir, cfg.baseline_tag, cfg.seeds)
+        baseline_zval, _ = zval_inputs(
+            cfg, baseline_metas, baseline_preds[ZVAL_SET], selection=selection
+        )
+        check(_same_truth(zval, baseline_zval), "baseline zval uses the new selected truth")
+        paired = paired_baseline_blocks(preds, baseline_preds, blocks)
+        paired["ZVAL"] = paired_baseline(
+            preds[ZVAL_SET], baseline_preds[ZVAL_SET], zval,
+            zval_tiles(cfg, preds[ZVAL_SET].ids, selection=selection),
+        )
+        baseline_h6 = baseline_preds[HETDEX_SET]
+        baseline_z, baseline_tiles, baseline_stratum, _, _ = hetdex_inputs(
+            cfg, baseline_h6, selection=selection
+        )
+        h6_z, h6_tiles, h6_stratum = h6_inputs[:3]
+        check(_same_truth(h6_z, baseline_z), "baseline H6 truth")
+        check(np.array_equal(h6_tiles, baseline_tiles), "baseline H6 tiles")
+        check(np.array_equal(h6_stratum, baseline_stratum), "baseline H6 strata")
+        paired["H6"] = paired_baseline(
+            preds[HETDEX_SET], baseline_h6, h6_z, h6_tiles,
+            mask=(h6_stratum == PRIMARY_STRATUM) & (h6_z > 0),
+        )
+        facts["baseline_comparison"] = {
+            "new_tag": cfg.tag,
+            "baseline_tag": cfg.baseline_tag,
+            "seeds": sorted(cfg.seeds),
+            "blocks": paired,
+        }
     rec: Record = {
         "modes": fig_modes(figures, n),
         "bins": fig_bins(figures, n),
-        "facts": label_facts(cfg, first, int(len(n)), int(len(hx))),
+        "facts": facts,
         "classical": cl,
         "N_sources": ns,
     }
-    zval, val_methods = zval_inputs(cfg, metas, preds[ZVAL_SET])
     val = zval_metrics(zval, val_methods)
     rec["VAL"] = val
     clip = {
@@ -252,13 +303,12 @@ def build_report(config_path: Path) -> None:
     write_text(cfg.out_dir / "tables" / "metrics.tex", metrics)
     write_text(cfg.out_dir / "tables" / "metrics_delta.tex", deltas)
     write_text(cfg.out_dir / "tables" / "classical.tex", classical_table(ns))
-    blocks = eval_blocks(cfg, preds, nt)
     for name, source in (("pub", cfg.phosphoros), ("zpf", cfg.phosphoros_zpf)):
         points, widths = phosphoros_points(source.files)
         results = comparison_results(cfg.tag, preds, blocks, points, widths)
         out = cfg.out_dir / "metrics" / f"results_{cfg.run_name}_vs_{name}.json"
         write_json(out, results, as_float=False)
-    h6 = hetdex_results(cfg.tag, preds[HETDEX_SET], *hetdex_inputs(cfg, preds[HETDEX_SET]))
+    h6 = hetdex_results(cfg.tag, preds[HETDEX_SET], *h6_inputs)
     write_json(cfg.out_dir / "metrics" / f"results_h6_{cfg.tag}.json", h6, as_float=True)
     _, valid_methods, valid_truth, valid_tiles = next(s for s in cl_sets if s[0] == "F_VALID")
     valid_block = next(b for b in blocks if b.name == "F_VALID")

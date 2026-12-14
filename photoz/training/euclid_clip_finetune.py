@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -25,6 +26,7 @@ from lib.utils.log import log_event
 from lib.utils.torch_utils import configure_torch
 from lib.utils.utils import check, load_yaml_as, pick_device
 from photoz.data.euclid_packet import IT_ARGS, TABLE_SLOTS, Packet
+from photoz.data.star_selection import StarSelection, load_star_selection
 from photoz.metrics import bias, delta, nmad, outlier_fraction
 from photoz.models.nn.euclid_clip import BinNet, ITNetwork, bin_summary, soft_target
 from photoz.training.clip_epochs import (
@@ -87,6 +89,7 @@ class EuclidClipConfig(BaseModel):
     out_dir: Path
     packet: Path
     packet_phz: Path | None = None
+    star_selection: Path | None = None
     cdfs_packet: Path
     cdfs_labels: Path
     ho_packet: Path
@@ -121,6 +124,7 @@ class ZvalSplit:
     overrides: dict[int, TableRow]
     mask: NDArray[np.bool_]
     per_bin: list[int]
+    selection: StarSelection | None = None
 
     @property
     def ids(self) -> NDArray[np.int64]:
@@ -240,14 +244,22 @@ def labelled_pool(
     ho_packet: Path,
     ho_photometry: Path,
     ho_reference: Path,
+    selection: StarSelection | None = None,
 ) -> LabelledPool:
     ti, vi = packet.indices["train"], packet.indices["valid"]
     owner = packet.f["owner_tile"][:]
     fvalid_tiles = np.unique(owner[vi])
     known = {int(o) for o in packet.ids[np.r_[ti, vi]]}
+    train_z = packet.z["train"].astype(np.float64)
+    valid_z = packet.z["valid"].astype(np.float64)
+    if selection is not None:
+        train_keep = selection.mask("f_train", packet.ids[ti])
+        valid_keep = selection.mask("valid", packet.ids[vi])
+        ti, vi = ti[train_keep], vi[valid_keep]
+        train_z, valid_z = train_z[train_keep], valid_z[valid_keep]
     sources = [packet.path]
     ids = [packet.ids[ti]]
-    z = [packet.z["train"].astype(np.float64)]
+    z = [train_z]
     source = [np.zeros(len(ti), np.int64)]
     row = [ti.astype(np.int64)]
     deep_counts: dict[str, int] = {}
@@ -267,6 +279,8 @@ def labelled_pool(
             & ~np.isin(tiles, fvalid_tiles)
             & ~np.isin(set_ids, list(known))
         )
+        if selection is not None:
+            keep &= selection.mask(name, set_ids)
         if path not in sources:
             sources.append(path)
         ids.append(set_ids[keep])
@@ -277,7 +291,7 @@ def labelled_pool(
         deep_counts[name] = int(keep.sum())
     n_fit = sum(len(x) for x in ids)
     ids.append(packet.ids[vi])
-    z.append(packet.z["valid"].astype(np.float64))
+    z.append(valid_z)
     source.append(np.zeros(len(vi), np.int64))
     row.append(vi.astype(np.int64))
     return LabelledPool(
@@ -331,8 +345,18 @@ def zval_split(
     return mask, [int(len(x)) for x in sel]
 
 
+def fixed_zval_counts(z: NDArray[np.float64], mask: NDArray[np.bool_]) -> list[int]:
+    ry = np.log1p(z)
+    edges = np.linspace(0.0, np.log1p(ZVAL_Z_MAX), ZVAL_BINS + 1)
+    return [
+        int(np.count_nonzero(mask & (ry >= lo) & (ry < hi)))
+        for lo, hi in zip(edges[:-1], edges[1:], strict=True)
+    ]
+
+
 def prepare_split(cfg: EuclidClipConfig, packet: Packet) -> ZvalSplit:
     overrides = load_overrides(cfg.table_override)
+    selection = load_star_selection(cfg.star_selection)
     pool = labelled_pool(
         packet,
         cfg.cdfs_packet,
@@ -340,6 +364,7 @@ def prepare_split(cfg: EuclidClipConfig, packet: Packet) -> ZvalSplit:
         cfg.ho_packet,
         cfg.ho_photometry,
         cfg.ho_reference,
+        selection=selection,
     )
     fit_ids = pool.ids[: pool.n_fit]
     log_event(
@@ -347,10 +372,23 @@ def prepare_split(cfg: EuclidClipConfig, packet: Packet) -> ZvalSplit:
         rows=int(len(fit_ids)),
         replaced=sum(int(o) in overrides for o in fit_ids),
     )
-    mask, per_bin = zval_split(pool.z, cfg.zval_size, cfg.zval_seed)
+    if selection is None:
+        mask, per_bin = zval_split(pool.z, cfg.zval_size, cfg.zval_seed)
+    else:
+        selected_ids = selection.ids["zval"]
+        if not np.isin(selected_ids, pool.ids).all():
+            raise ValueError("selected ZVAL ids must be a subset of the filtered labelled pool")
+        mask = selection.mask("zval", pool.ids)
+        per_bin = fixed_zval_counts(pool.z, mask)
     if not mask.any():
-        raise ValueError("ZVAL has no rows under the configured stratified sampling policy")
-    return ZvalSplit(pool=pool, overrides=overrides, mask=mask, per_bin=per_bin)
+        if selection is None:
+            raise ValueError("ZVAL has no rows under the configured stratified sampling policy")
+        raise ValueError("selected ZVAL has no rows")
+    if selection is not None and mask.all():
+        raise ValueError("training pool has no rows after ZVAL selection")
+    return ZvalSplit(
+        pool=pool, overrides=overrides, mask=mask, per_bin=per_bin, selection=selection
+    )
 
 
 def split_counts(split: ZvalSplit) -> dict[str, Any]:
@@ -364,6 +402,10 @@ def split_counts(split: ZvalSplit) -> dict[str, Any]:
             "per_bin": split.per_bin,
         },
     }
+
+
+def ids_sha256(ids: NDArray[np.int64]) -> str:
+    return hashlib.sha256(np.ascontiguousarray(ids, dtype="<i8").tobytes()).hexdigest()
 
 
 def z_weights(z: NDArray[np.float64], power: float) -> NDArray[np.float64]:
@@ -490,12 +532,18 @@ def predict_sets(
     out: dict[str, SetPrediction] = {}
     for name, rows in (("valid", packet.indices["valid"]), ("north", packet.indices["test"])):
         ids = packet.ids[rows]
+        if split.selection is not None:
+            selected = split.selection.mask(name, ids)
+            rows, ids = rows[selected], ids[selected]
         get = h5_batches(packet.f, rows, ids, split.overrides, descriptor, device)
         out[name] = set_prediction(model, get, ids, phz_available(ids, cfg.packet_phz), keep)
     for spec in cfg.eval_sets:
         with h5py.File(spec.packet, "r") as h:
             ids = h["object_id"][:]
             rows = np.arange(len(ids), dtype=np.int64)
+            if split.selection is not None:
+                selected = split.selection.mask(spec.name, ids)
+                rows, ids = rows[selected], ids[selected]
             get = h5_batches(h, rows, ids, {}, descriptor, device)
             phz_ok = phz_available(ids, spec.phz)
             out[spec.name] = set_prediction(model, get, ids, phz_ok, keep)
@@ -633,12 +681,18 @@ def run_train(config_path: Path) -> None:
     split = prepare_split(cfg, packet)
     counts = split_counts(split)
     train_rows = np.flatnonzero(~split.mask)
+    train_ids = split.pool.ids[train_rows]
     train = pool_arrays(split.pool, train_rows, split.overrides)
     zval = pool_arrays(split.pool, np.flatnonzero(split.mask), split.overrides)
     z, z_val = split.pool.z[train_rows], split.z
+    f_train_rows = int(
+        np.isin(packet.ids[packet.indices["train"]], split.pool.ids).sum()
+        if split.selection is not None
+        else len(packet.indices["train"])
+    )
     log_event(
         phase="train_rows",
-        f_train=int(len(packet.indices["train"])),
+        f_train=f_train_rows,
         deep=counts,
         total=int(len(z)),
     )
@@ -655,14 +709,38 @@ def run_train(config_path: Path) -> None:
     save_predictions(prediction, preds)
     prediction.with_suffix(".history.json").write_text(json.dumps(history, indent=1))
     z_fvalid = packet.z["valid"].astype(np.float64)
+    if split.selection is not None:
+        valid_ids = packet.ids[packet.indices["valid"]]
+        valid_keep = split.selection.mask("valid", valid_ids)
+        z_fvalid = z_fvalid[valid_keep]
+        check(
+            np.array_equal(valid_ids[valid_keep], preds["valid"].object_id),
+            "F_VALID truth and predictions use the same selected ids",
+        )
+    selection_meta = None
+    if split.selection is not None:
+        selection_meta = {
+            "path": str(split.selection.path),
+            "sha256": split.selection.sha256,
+            "applied": {
+                "labelled_pool": len(split.pool.ids),
+                "train": len(z),
+                "zval": len(z_val),
+                "predictions": {name: len(value.object_id) for name, value in preds.items()},
+            },
+        }
+    config_args = cfg.model_dump(mode="json")
+    if split.selection is None:
+        config_args.pop("star_selection", None)
+    metric_partition = "original_F_VALID" if split.selection is None else "selected_F_VALID"
     meta = {
-        "args": {**RECIPE, **cfg.model_dump(mode="json")},
+        "args": {**RECIPE, **config_args},
         "deep_counts": counts,
         "n_train": int(len(z)),
         "s90": s90,
         "s99": s99,
         "zval_metrics": history[-1]["valid"],
-        "metric_partitions": {"fvalid_ungated": "zval", "fvalid_gated": "original_F_VALID"},
+        "metric_partitions": {"fvalid_ungated": "zval", "fvalid_gated": metric_partition},
         "fvalid_ungated": history[-1]["valid"],
         "fvalid_gated": photoz_metrics(z_fvalid, preds["valid"].z),
         "history": history,
@@ -672,6 +750,14 @@ def run_train(config_path: Path) -> None:
         },
         "seconds": time.monotonic() - start,
     }
+    if selection_meta is not None:
+        meta.update(
+            star_selection=selection_meta,
+            zval_mode="fixed_selection",
+            n_zval=int(len(z_val)),
+            train_ids_sha256=ids_sha256(train_ids),
+        )
+        meta["zval"].update(n=int(len(z_val)), ids_sha256=ids_sha256(split.ids))
     meta_path.write_text(json.dumps(meta, indent=1) + "\n")
     log_event(
         phase="finetune_done",

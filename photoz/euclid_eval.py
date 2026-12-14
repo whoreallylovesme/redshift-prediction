@@ -8,10 +8,13 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from photoz.bootstrap import (
+    N_BOOT,
+    SEED_TILE_SEED,
     Record,
     arm_summary,
     photoz_stats,
     seed_summary,
+    seed_tile_boot,
     stats_record,
     tile_boot,
 )
@@ -155,6 +158,63 @@ def comparison_results(
     return {
         f"{tag}{suffix}": block_metrics(blocks, variant)
         for suffix, variant in variants(preds, points, widths).items()
+    }
+
+
+def paired_baseline(
+    new: SeedStack,
+    baseline: SeedStack,
+    z: FloatArray,
+    tiles: NDArray[Any],
+    *,
+    mask: NDArray[np.bool_] | None = None,
+    n_boot: int = N_BOOT,
+    seed: int = SEED_TILE_SEED,
+) -> Record:
+    if not np.array_equal(new.ids, baseline.ids):
+        raise ValueError("paired baseline requires identical IDs in identical order")
+    if len(new.z) != len(baseline.z):
+        raise ValueError("paired baseline requires the same seeds")
+    ok = np.isfinite(z) & np.isfinite(new.z).all(0) & np.isfinite(baseline.z).all(0)
+    if mask is not None:
+        ok &= mask
+    z, tiles = z[ok], tiles[ok]
+    new_z, baseline_z = new.z[:, ok], baseline.z[:, ok]
+    new_mean, baseline_mean = new_z.mean(0), baseline_z.mean(0)
+    new_stats, baseline_stats = stats_record(new_mean, z), stats_record(baseline_mean, z)
+    nmad_ci, out_ci = seed_tile_boot(new_z, baseline_z, z, tiles, n_boot, seed)
+    return {
+        "n": int(len(z)),
+        "tiles": int(len(np.unique(tiles))),
+        "new": new_stats,
+        "baseline": baseline_stats,
+        "d_nmad": new_stats["nmad"] - baseline_stats["nmad"],
+        "d_out": new_stats["outliers"] - baseline_stats["outliers"],
+        "d_nmad_ci95": nmad_ci,
+        "d_out_ci95": out_ci,
+    }
+
+
+def paired_baseline_blocks(
+    new: Mapping[str, SeedStack],
+    baseline: Mapping[str, SeedStack],
+    blocks: Sequence[EvalBlock],
+    *,
+    n_boot: int = N_BOOT,
+    seed: int = SEED_TILE_SEED,
+) -> Record:
+    def selected(preds: Mapping[str, SeedStack], block: EvalBlock) -> SeedStack:
+        ids = np.concatenate([preds[name].ids for name in block.sets])
+        z = np.concatenate([preds[name].z for name in block.sets], axis=1)
+        s = np.concatenate([preds[name].s for name in block.sets], axis=1)
+        return SeedStack(ids=ids[block.rows], z=z[:, block.rows], s=s[:, block.rows])
+
+    return {
+        block.name: paired_baseline(
+            selected(new, block), selected(baseline, block), block.z, block.tiles,
+            n_boot=n_boot, seed=seed,
+        )
+        for block in blocks
     }
 
 
