@@ -14,7 +14,8 @@ import torch
 import yaml
 from pydantic import ValidationError
 
-from photoz.models.nn.euclid_clip import EDGES
+from lib.dataloaders.euclid_q1_processed import EuclidQ1Dataset
+from photoz.models.nn.euclid_clip import EDGES, bin_summary
 from photoz.training.euclid_clip_recipe import reset_rng
 from photoz.training.vit_image_only import (
     VitImageOnlyRecipe,
@@ -309,6 +310,28 @@ class VitImageOnlyTrainingTest(TestCase):
             self.assertEqual(list(frame.columns), ["object_id", "split", "z", "tile", "y_pred"])
             np.testing.assert_array_equal(frame["object_id"], [303, 201, 301, 202, 302])
             np.testing.assert_allclose(frame["y_pred"], expected_point, rtol=0, atol=1e-12)
+            fs_positions = np.flatnonzero(frame["split"].to_numpy() == "FS")
+            fs_ids = frame["object_id"].to_numpy(np.int64)[fs_positions]
+            valid = EuclidQ1Dataset(
+                root / "release", "valid", columns=("object_id", "image_available")
+            )
+            try:
+                values = valid.batch(valid.rows_for_ids(fs_ids))
+                image = torch.from_numpy(values["image"])
+                available = torch.from_numpy(values["image_available"])
+                for seed_index, seed in enumerate((11, 22)):
+                    model = load_frozen_state(out / f"tiny_{seed}_state.pt", torch.device("cpu"))
+                    with torch.inference_mode():
+                        direct_pdf = torch.softmax(model(image, available).float(), dim=1).numpy()
+                    direct_median = np.expm1(bin_summary(direct_pdf)[0])
+                    np.testing.assert_allclose(
+                        probabilities[seed_index, fs_positions], direct_pdf, rtol=0, atol=1e-7
+                    )
+                    np.testing.assert_allclose(
+                        medians[seed_index, fs_positions], direct_median, rtol=0, atol=1e-12
+                    )
+            finally:
+                valid.close()
             broken = root / "broken.pt"
             state = torch.load(out / "tiny_11_state.pt", weights_only=True)
             state["unexpected"] = torch.tensor(1.0)
