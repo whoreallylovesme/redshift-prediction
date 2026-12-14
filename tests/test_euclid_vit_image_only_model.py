@@ -12,12 +12,14 @@ if TYPE_CHECKING:
     from photoz.models.nn.euclid_vit import ImageOnlyViT
 
 
-def make_model() -> ImageOnlyViT:
+def make_model(depth: int | None = None) -> ImageOnlyViT:
     try:
         from photoz.models.nn.euclid_vit import ImageOnlyViT
     except ImportError as exc:
         raise AssertionError("ImageOnlyViT is not importable") from exc
-    return ImageOnlyViT()
+    if depth is None:
+        return ImageOnlyViT()
+    return ImageOnlyViT(depth=depth)
 
 
 def valid_images(batch: int = 2) -> Tensor:
@@ -64,6 +66,28 @@ class ImageOnlyViTTests(TestCase):
         self.assertEqual(widths, [(257, 256), (256, 128), (128, 200)])
         self.assertEqual(sum(isinstance(module, nn.GELU) for module in model.head), 2)
 
+    def test_depth_defaults_to_six_and_controls_the_number_of_layers(self) -> None:
+        from photoz.models.nn.euclid_vit import ImageOnlyViT
+
+        parameters = signature(ImageOnlyViT).parameters
+        self.assertIn("depth", parameters)
+        self.assertEqual(parameters["depth"].default, 6)
+        default = make_model()
+        depth4 = make_model(depth=4)
+        self.assertEqual(len(default.encoder.layers), 6)
+        self.assertEqual(len(depth4.encoder.layers), 4)
+        default_count = sum(parameter.numel() for parameter in default.parameters())
+        depth4_count = sum(parameter.numel() for parameter in depth4.parameters())
+        self.assertEqual(default_count - depth4_count, 889_728)
+
+    def test_depth_must_be_positive(self) -> None:
+        from photoz.models.nn.euclid_vit import ImageOnlyViT
+
+        self.assertIn("depth", signature(ImageOnlyViT).parameters)
+        for depth in (0, -1):
+            with self.subTest(depth=depth), self.assertRaisesRegex(ValueError, "depth"):
+                make_model(depth=depth)
+
     def test_forward_returns_200_logits_per_image(self) -> None:
         model = make_model().eval()
         with torch.inference_mode():
@@ -81,11 +105,10 @@ class ImageOnlyViTTests(TestCase):
         with self.assertRaises(TypeError):
             forward(image=valid_images(1), table_values=torch.zeros(1, 14, 2))
 
-    def test_parameter_count_is_about_three_million_and_all_are_trainable(self) -> None:
+    def test_default_parameter_count_is_exact_and_all_parameters_are_trainable(self) -> None:
         model = make_model()
         count = sum(parameter.numel() for parameter in model.parameters())
-        self.assertGreater(count, 2_900_000)
-        self.assertLess(count, 3_100_000)
+        self.assertEqual(count, 3_004_040)
         self.assertTrue(all(parameter.requires_grad for parameter in model.parameters()))
 
     def test_masking_cleans_unobserved_values_and_scatters_active_features(self) -> None:

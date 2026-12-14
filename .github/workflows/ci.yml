@@ -27,5 +27,6 @@ jobs:
       - run: uv run --extra tracking python -m unittest discover -s tests
       - run: uv run python -m runtime.pipeline --config examples/configs/teddy.yaml --check
       - run: uv run python -m runtime.pipeline --config examples/configs/euclid.yaml --check
+      - run: uv run python -m runtime.pipeline --config examples/configs/euclid_vit_architecture.yaml --check
       - run: uv run python -m runtime.pipeline --config examples/configs/euclid_vit_image_only.yaml --check
       - run: uv build
