@@ -75,11 +75,11 @@ materialized pretrain configs. Predicted STAR из SSL не удаляются.
 
 ```bash
 uv run python -m runtime.pipeline \
-  --config configs/flows/euclid_clip_p_final_no_stars.yaml --check
+  --config examples/configs/euclid_clip_p_final_no_stars.yaml --check
 
 # Научный расчёт выполняется на gpu в отдельном новом runs_root.
 uv run python -m runtime.pipeline \
-  --config configs/flows/euclid_clip_p_final_no_stars.yaml
+  --config examples/configs/euclid_clip_p_final_no_stars.yaml
 ```
 
 Порядок стадий:

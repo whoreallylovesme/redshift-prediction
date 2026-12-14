@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY_FLOW_YAML = ROOT / "configs/flows/euclid_clip_p_final.yaml"
-FLOW_YAML = ROOT / "configs/flows/euclid_clip_p_final_no_stars.yaml"
+FLOW_YAML = ROOT / "examples/configs/euclid_clip_p_final_no_stars.yaml"
 SELECTION_YAML = ROOT / "configs/nn/euclid_star_selection.yaml"
 SELECTION = "runs/euclid_clip_p_final_no_stars/selection/selection.npz"
 SEED_PAIRS = [
