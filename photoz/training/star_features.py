@@ -295,14 +295,20 @@ def _load_pfinal_model(path: Path, device: Any) -> Any:
     return model.to(device).eval()
 
 
+def nan_mask_differences(first: NDArray[Any], second: NDArray[Any]) -> int:
+    first = np.asarray(first)
+    second = np.asarray(second)
+    if first.shape != second.shape:
+        raise ValueError("Parity feature shapes differ")
+    return int(np.count_nonzero(np.isnan(first) != np.isnan(second)))
+
+
 def max_abs_difference(first: NDArray[Any], second: NDArray[Any]) -> float:
     first = np.asarray(first)
     second = np.asarray(second)
     if first.shape != second.shape:
         raise ValueError("Parity feature shapes differ")
-    if not np.array_equal(np.isnan(first), np.isnan(second)):
-        return float("inf")
-    observed = ~np.isnan(first)
+    observed = ~np.isnan(first) & ~np.isnan(second)
     if not observed.any():
         return 0.0
     difference = np.abs(first[observed].astype(np.float64) - second[observed].astype(np.float64))

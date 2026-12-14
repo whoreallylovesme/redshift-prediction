@@ -79,6 +79,14 @@ class FakeModel:
 
 
 class PixelFeaturesTest(TestCase):
+    def test_parity_metrics_separate_finite_error_from_nan_masks(self) -> None:
+        from photoz.training.star_features import max_abs_difference, nan_mask_differences
+
+        first = np.asarray([np.nan, 1.0, 2.0, np.nan])
+        second = np.asarray([0.0, np.nan, 2.5, np.nan])
+        self.assertEqual(max_abs_difference(first, second), 0.5)
+        self.assertEqual(nan_mask_differences(first, second), 2)
+
     def test_pixel84_schema_and_invalid_image_shape(self) -> None:
         images = np.zeros((2, 12, 64, 64), dtype=np.float32)
         images[:, 4:8] = 1.0

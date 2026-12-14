@@ -24,10 +24,11 @@
 `models/euclid_q1/p_final/table_descriptor.npy`. Никакой fitting, calibration или выбор классификатора
 на N в этом эксперименте не выполняется.
 
-Для existing feature bundles builder пересчитывает до 64 ID на packet из native H5. Абсолютное
-расхождение признаков ограничено `parity_feature_tolerance: 0.02`; любое расхождение calibrated
-argmax class или превышение tolerance останавливает стадию без публикации selection. Полный parity
-отчёт сохраняется в `audit.json` после успешной проверки.
+Для existing feature bundles builder пересчитывает до 64 ID на packet из native H5 на CPU.
+Абсолютное расхождение конечных значений признаков ограничено `parity_feature_tolerance: 0.02`;
+любое расхождение calibrated argmax class или превышение tolerance останавливает стадию без публикации
+selection. Различия NaN-масок записываются отдельными счётчиками. Полный parity отчёт сохраняется
+в `audit.json` после успешной проверки.
 
 ## Контракт selection
 

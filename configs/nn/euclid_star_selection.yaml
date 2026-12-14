@@ -1,6 +1,8 @@
 model: euclid_star_selection
 
 out_dir: runs/euclid_clip_p_final_no_stars/selection
+device: cpu
+num_threads: 2
 feature_bundles:
   - datasets/euclid_q1/classifier/features_fs.npz
   - datasets/euclid_q1/classifier/features_n.npz

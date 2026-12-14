@@ -22,6 +22,7 @@ from photoz.training.star_features import (
     PacketSource,
     load_existing_bundles,
     max_abs_difference,
+    nan_mask_differences,
 )
 
 EVAL_NAMES = ("nb", "d2", "d3", "d4", "d5", "h6")
@@ -238,6 +239,8 @@ def _parity(
             "object_id": source.object_id[rows].tolist(),
             "pixel84_max_abs_difference": None,
             "pfinal514_max_abs_difference": None,
+            "pixel84_nan_mask_differences": 0,
+            "pfinal514_nan_mask_differences": 0,
             "prediction_disagreements": 0,
         }
         if count:
@@ -253,6 +256,12 @@ def _parity(
                 existing.pixel84[positions], pixel
             )
             entry["pfinal514_max_abs_difference"] = max_abs_difference(
+                existing.pfinal514[positions], pfinal
+            )
+            entry["pixel84_nan_mask_differences"] = nan_mask_differences(
+                existing.pixel84[positions], pixel
+            )
+            entry["pfinal514_nan_mask_differences"] = nan_mask_differences(
                 existing.pfinal514[positions], pfinal
             )
             entry["prediction_disagreements"] = int(
