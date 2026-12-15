@@ -1,0 +1,54 @@
+# Frozen Euclid baselines. Replace the Parquet and optional reference paths.
+name: Euclid baselines photo-z
+output: runs/euclid_baselines
+task: photoz.report:PHOTOZ
+methods:
+  catboost:
+    kind: external
+    model: lib.inference.frozen:predict
+    options: &baseline_options
+      model_id: euclid_q1/euclid_baselines
+      release: v1
+      variant: catboost
+      source: datasets/euclid_q1/baselines/validation.parquet
+      features: &baseline_features
+        [feature_0, feature_1, feature_2, feature_3, feature_4, feature_5, feature_6,
+         feature_7, feature_8, feature_9, feature_10, feature_11, feature_12, feature_13,
+         feature_14, feature_15, feature_16, feature_17, feature_18, feature_19, feature_20,
+         feature_21, feature_22, feature_23, feature_24, feature_25, feature_26, feature_27,
+         feature_28, feature_29, feature_30, feature_31, feature_32, feature_33, feature_34,
+         feature_35, feature_36, feature_37, feature_38]
+      id_column: object_id
+    split: validation
+    report: &baseline_report
+      id_column: object_id
+      prediction_column: y_pred
+      truth_column: null
+      reference: datasets/euclid_q1/baselines/reference.parquet
+      reference_id_column: object_id
+      reference_truth_column: z
+      role: development-validation
+  rf:
+    kind: external
+    model: lib.inference.frozen:predict
+    options: {<<: *baseline_options, variant: rf, features: *baseline_features}
+    split: validation
+    report: *baseline_report
+  annz:
+    kind: external
+    model: lib.inference.frozen:predict
+    options: {<<: *baseline_options, variant: annz, features: *baseline_features}
+    split: validation
+    report: *baseline_report
+  llr:
+    kind: external
+    model: lib.inference.frozen:predict
+    options: {<<: *baseline_options, variant: llr, features: *baseline_features}
+    split: validation
+    report: *baseline_report
+  gam:
+    kind: external
+    model: lib.inference.frozen:predict
+    options: {<<: *baseline_options, variant: gam, features: *baseline_features}
+    split: validation
+    report: *baseline_report

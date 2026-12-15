@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "model_id": "euclid_q1/vit_image_only",
+  "release": "v1",
+  "task": "Euclid Q1 photometric redshift from images only",
+  "loader": "pytorch_state_dict_v1",
+  "weight_roles": [
+    "weights_20261025",
+    "weights_20261026",
+    "weights_20261027",
+    "weights_20261028",
+    "weights_20261029",
+    "weights_20261030"
+  ],
+  "artifacts": {
+    "weights_20261025": {
+      "path": "ViTImageRandom_20261025_state.pt",
+      "bytes": 12044809,
+      "sha256": "26595cd32ff4aec4fa7e76f2f40b166aa35049fc08b2e40dd7e9adc76a4b0350"
+    },
+    "weights_20261026": {
+      "path": "ViTImageRandom_20261026_state.pt",
+      "bytes": 12044809,
+      "sha256": "ce10b1270e4b5640552816bb5cb450faaaa7ba72d89b6abbc08dceacee01bff9"
+    },
+    "weights_20261027": {
+      "path": "ViTImageRandom_20261027_state.pt",
+      "bytes": 12044809,
+      "sha256": "084f75082b426e7e4f19f47379aea33438bbfdef8ffa24e70ebe7b78a09fd8a3"
+    },
+    "weights_20261028": {
+      "path": "ViTImageRandom_20261028_state.pt",
+      "bytes": 12044809,
+      "sha256": "e6c2ad011a34b20c29f2142f588f74bd688d5a5cb7649d5ef9682b1ebbadf063"
+    },
+    "weights_20261029": {
+      "path": "ViTImageRandom_20261029_state.pt",
+      "bytes": 12044809,
+      "sha256": "dfa3fb44d995b8bd1ef62387b1f684466cdd7414f485e9c4a2d4c8200dcac95a"
+    },
+    "weights_20261030": {
+      "path": "ViTImageRandom_20261030_state.pt",
+      "bytes": 12044809,
+      "sha256": "8245dfbe06775a508ba2c0f2a3ab6662587db4a2f62bb00f09efdc8a96673b4c"
+    },
+    "reproduction": {
+      "path": "reproduction.json",
+      "bytes": 1578,
+      "sha256": "988f5c13929179e904159e87d87397f5c7932c87ddc2b6eff292cf7f8121896a"
+    }
+  },
+  "input": {
+    "schema": "euclid_image12x64x64_availability_v1",
+    "dtype": "float32",
+    "blocks": [
+      {"name": "image", "n_features": 49152},
+      {"name": "image_available", "n_features": 1}
+    ]
+  },
+  "config": {
+    "architecture": "ImageOnlyViT",
+    "parameters_per_member": 3004040,
+    "redshift_bins": 200,
+    "redshift_space": "log1p(z), equal bins from 0 to log(7)",
+    "seeds": [20261025, 20261026, 20261027, 20261028, 20261029, 20261030],
+    "aggregation": "median p(z) per member, then arithmetic mean across six members",
+    "table_inputs_used": false,
+    "initialization": "random",
+    "epochs": 40,
+    "batch_size": 128,
+    "z_reweight": 0.5
+  },
+  "environment": {
+    "python": "3.13.15",
+    "torch": "2.10.0",
+    "numpy": "2.4.2"
+  },
+  "provenance": {
+    "source_experiment": "euclid_q1_vit_image_only_2026_12_14",
+    "source_flow": "6903a451-3b41-4f8d-8dc0-88328d7c6976",
+    "training_rows": 21156,
+    "validation_rows": 1071,
+    "north_labels_read_during_fit": false,
+    "split_sha256": "b7a0acf8b9116e63d130e732085db4a5d6cdd4725ab956322480adab4ff33501",
+    "config_sha256": "8cf4a076909eb9682c2fa8a902b964141b075b433346a4fa8292bb794ab9888c",
+    "prediction_sha256": "5f027c6f7c88c462212575f54b715c2079194fec03b13863bc6101d83de6030f",
+    "original_model_sha256": {
+      "20261025": "26595cd32ff4aec4fa7e76f2f40b166aa35049fc08b2e40dd7e9adc76a4b0350",
+      "20261026": "ce10b1270e4b5640552816bb5cb450faaaa7ba72d89b6abbc08dceacee01bff9",
+      "20261027": "084f75082b426e7e4f19f47379aea33438bbfdef8ffa24e70ebe7b78a09fd8a3",
+      "20261028": "e6c2ad011a34b20c29f2142f588f74bd688d5a5cb7649d5ef9682b1ebbadf063",
+      "20261029": "dfa3fb44d995b8bd1ef62387b1f684466cdd7414f485e9c4a2d4c8200dcac95a",
+      "20261030": "8245dfbe06775a508ba2c0f2a3ab6662587db4a2f62bb00f09efdc8a96673b4c"
+    }
+  }
+}

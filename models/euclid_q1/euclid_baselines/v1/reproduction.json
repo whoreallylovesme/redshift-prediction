@@ -1,0 +1,36 @@
+{
+  "status": "FROZEN_INFERENCE_REPLAY_PASS",
+  "training_repeated": false,
+  "cpu": {
+    "n": 43832,
+    "selection": "full current North roster including 355 added HETDEX objects",
+    "rtol": 1e-8,
+    "atol": 1e-8,
+    "max_abs_gap": {
+      "catboost": 0.0,
+      "rf": 6.661338147750939e-16,
+      "annz": 0.0,
+      "llr": 0.0,
+      "gam": 0.0
+    },
+    "metrics": {
+      "catboost": {"nmad": 0.07814653486869111, "outliers": 0.13088611060412483, "bias": -0.01421473290247478},
+      "rf": {"nmad": 0.09467541282528409, "outliers": 0.2021126117904727, "bias": 0.02283223274840223},
+      "annz": {"nmad": 0.08358165039771544, "outliers": 0.17446158058039787, "bias": 0.005301231438139497},
+      "llr": {"nmad": 0.09298779829224019, "outliers": 0.20888848329987225, "bias": 0.0017301067185601007},
+      "gam": {"nmad": 0.10247755279508451, "outliers": 0.20891129768205877, "bias": -0.010884455827310428}
+    }
+  },
+  "tabpfn": {
+    "n": 43832,
+    "batch_size": 512,
+    "context_rows": 21156,
+    "max_abs_gap": 0.0,
+    "rtol": 1e-8,
+    "atol": 1e-8,
+    "weight_optimization": false,
+    "metrics": {"nmad": 0.039606115892638225, "outliers": 0.05876984851250228, "bias": 0.004485086168152783}
+  },
+  "original_experiment": "euclid_q1_weekly_refresh_2026_12_08",
+  "registry_verification_experiment": "euclid_q1_model_registry_2026_12_14"
+}

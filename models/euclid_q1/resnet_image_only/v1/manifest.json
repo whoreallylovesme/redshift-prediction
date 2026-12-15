@@ -1,0 +1,109 @@
+{
+  "format_version": 1,
+  "model_id": "euclid_q1/resnet_image_only",
+  "release": "v1",
+  "task": "Euclid Q1 photometric redshift from images only",
+  "loader": "pytorch_state_dict_v1",
+  "weight_roles": [
+    "weights_20261025",
+    "weights_20261026",
+    "weights_20261027",
+    "weights_20261028",
+    "weights_20261029",
+    "weights_20261030"
+  ],
+  "artifacts": {
+    "weights_20261025": {
+      "path": "ResNetImageRandom_20261025_state.pt",
+      "bytes": 11712293,
+      "sha256": "1bbbb3ee9d8185f91f5d9fb51cd2373d910b65119f1eb9e9acd7e8939bed455b"
+    },
+    "weights_20261026": {
+      "path": "ResNetImageRandom_20261026_state.pt",
+      "bytes": 11712293,
+      "sha256": "bdc3461855c7c87bf36c21c24bbb501462fe79053ab92bced5a7b740b41332a0"
+    },
+    "weights_20261027": {
+      "path": "ResNetImageRandom_20261027_state.pt",
+      "bytes": 11712293,
+      "sha256": "a72a279e01974d920c24519802629eaf24faa26473fb405ca37575266f59cfe5"
+    },
+    "weights_20261028": {
+      "path": "ResNetImageRandom_20261028_state.pt",
+      "bytes": 11712293,
+      "sha256": "69361e2d234a93b90d4eded101de39f996a7a06702e8efc40d618b25abea63a1"
+    },
+    "weights_20261029": {
+      "path": "ResNetImageRandom_20261029_state.pt",
+      "bytes": 11712293,
+      "sha256": "326c126db3322852bb1951aecd91e93ab8fd199cfce7106b951695cedb503e8e"
+    },
+    "weights_20261030": {
+      "path": "ResNetImageRandom_20261030_state.pt",
+      "bytes": 11712293,
+      "sha256": "3f263a4e41112e1abebc4fa6b46d66d77544e028f5e713da2ab139da7a8bbdc9"
+    },
+    "reproduction": {
+      "path": "reproduction.json",
+      "bytes": 917,
+      "sha256": "5cf95d93f76452b2a92879e74933796e4adfc4fdee5e902daf37da4043493328"
+    }
+  },
+  "input": {
+    "schema": "euclid_image12x64x64_availability_v1",
+    "dtype": "float32",
+    "blocks": [
+      {
+        "name": "image",
+        "n_features": 49152
+      },
+      {
+        "name": "image_available",
+        "n_features": 1
+      }
+    ]
+  },
+  "config": {
+    "architecture": "ImageOnlyBinNet(ITNetwork(), n_side=0)",
+    "parameters_per_member": 2922376,
+    "redshift_bins": 200,
+    "redshift_space": "log1p(z), equal bins from 0 to log(7)",
+    "seeds": [
+      20261025,
+      20261026,
+      20261027,
+      20261028,
+      20261029,
+      20261030
+    ],
+    "aggregation": "median p(z) per member, then arithmetic mean across six members",
+    "table_inputs_used": false,
+    "initialization": "random",
+    "epochs": 40,
+    "z_reweight": 0.5
+  },
+  "environment": {
+    "python": "3.13.15",
+    "torch": "2.10.0",
+    "numpy": "2.4.2"
+  },
+  "provenance": {
+    "source_experiment": "euclid_q1_resnet_image_only_2026_12_10",
+    "training_rows": 21156,
+    "fit_fields": [
+      "F",
+      "S"
+    ],
+    "north_labels_read_during_fit": false,
+    "original_model_sha256": {
+      "20261025": "1bbbb3ee9d8185f91f5d9fb51cd2373d910b65119f1eb9e9acd7e8939bed455b",
+      "20261026": "bdc3461855c7c87bf36c21c24bbb501462fe79053ab92bced5a7b740b41332a0",
+      "20261027": "a72a279e01974d920c24519802629eaf24faa26473fb405ca37575266f59cfe5",
+      "20261028": "69361e2d234a93b90d4eded101de39f996a7a06702e8efc40d618b25abea63a1",
+      "20261029": "326c126db3322852bb1951aecd91e93ab8fd199cfce7106b951695cedb503e8e",
+      "20261030": "3f263a4e41112e1abebc4fa6b46d66d77544e028f5e713da2ab139da7a8bbdc9"
+    },
+    "metrics_sha256": "b1721e9ffd2ff5a6a9d36cf1d4caaa92a8dafb419a4a7fbb89dd52f6348dce83",
+    "independent_replay": "INDEPENDENT_NUMERIC_REPLAY_PASS"
+  }
+}

@@ -1,5 +1,7 @@
 # Image-only ViT baseline рядом с P_final
 
+Готовые шесть state dict вынесены в [frozen model release `euclid_q1/vit_image_only/v1`](../../../../models/euclid_q1/vit_image_only/v1/README.md) с registry-манифестом, SHA-256 и отдельным frozen-конфигом `configs/nn/euclid_vit_image_only.yaml`. Ниже описан исходный протокол обучения и сопоставления.
+
 ## Вопрос и границы
 
 Проверяем качество фотометрического красного смещения модели, которая получает только изображение Euclid `12 × 64 × 64`. Сравнение с `P_final` проводится на одинаковых object ID. Это сравнение систем: у `P_final` дополнительно есть фотометрическая таблица и CLIP-инициализация.

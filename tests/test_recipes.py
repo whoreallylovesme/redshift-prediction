@@ -71,6 +71,8 @@ class RecipesTest(TestCase):
                 "euclid_object_classifier_train",
                 "euclid_vit_architecture",
                 "euclid_vit_image_only",
+                "euclid_baselines",
+                "euclid_tabpfn",
             },
         )
         for path in flows:

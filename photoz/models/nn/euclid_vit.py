@@ -5,6 +5,7 @@ from torch import Tensor, nn
 
 from lib.models.nn.encoders import declared_mask, finite_observations
 from lib.utils.utils import check
+from photoz.models.nn.euclid_clip import BinNet
 
 
 def _prepare_image(image: Tensor, image_available: Tensor | None) -> tuple[Tensor, Tensor]:
@@ -36,7 +37,7 @@ def _scatter_features(
 
 class ImageOnlyViT(nn.Module):
     def __init__(self, depth: int = 6) -> None:
-        super().__init__()
+        nn.Module.__init__(self)
         check(depth >= 1, "depth must be positive")
         self.patch = nn.Conv2d(12, 192, kernel_size=8, stride=8)
         self.cls_token = nn.Parameter(torch.empty(1, 1, 192))
@@ -79,3 +80,18 @@ class ImageOnlyViT(nn.Module):
         availability = available[:, None].to(features.dtype)
         logits: Tensor = self.head(torch.cat((features, availability), dim=1))
         return logits
+
+
+class ViTImageOnlyBinNet(ImageOnlyViT, BinNet):
+    def forward(
+        self,
+        image: Tensor,
+        image_available: Tensor | None = None,
+        *,
+        table_values: Tensor | None = None,
+        table_mask: Tensor | None = None,
+        table_descriptor: Tensor | None = None,
+        table_available: Tensor | None = None,
+    ) -> Tensor:
+        _ = table_values, table_mask, table_descriptor, table_available
+        return super().forward(image, image_available)
