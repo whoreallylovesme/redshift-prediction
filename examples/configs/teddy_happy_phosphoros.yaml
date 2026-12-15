@@ -1,0 +1,67 @@
+name: Teddy/Happy Phosphoros public SDSS reconstruction
+output: ${oc.env:ASTRO_EXPERIMENT_ROOT,runs/teddy_happy_phosphoros}/pipeline
+task: photoz.report:PHOTOZ
+cache: false
+workers: 1
+threads_per_method: ${oc.env:PHOSPHOROS_THREADS,2}
+preparation:
+  grid:
+    action: photoz.methods.teddy_happy_phosphoros:prepare_grid
+    params:
+      aux_archive: ${oc.env:PHOSPHOROS_AUX_ARCHIVE,reference_assets/AuxiliaryData_0.8.tar.xz}
+      workspace: ${oc.env:ASTRO_EXPERIMENT_ROOT,runs/teddy_happy_phosphoros}/workspace
+      executable_dir: ${oc.env:PHOSPHOROS_EXECUTABLE_DIR,external/phosphoros/env/bin}
+      threads: ${oc.env:PHOSPHOROS_THREADS,2}
+    inputs:
+      - ${preparation.grid.params.aux_archive}
+    outputs:
+      - ${preparation.grid.params.workspace}/IntermediateProducts/TeddyHappySDSS/ModelGrids/sdss_cosmos31.dat
+      - ${preparation.grid.params.workspace}/grid_export.fits
+      - ${preparation.grid.params.workspace}/grid_receipt.json
+  predictions:
+    action: photoz.methods.teddy_happy_phosphoros:prepare_dataset
+    needs: [grid]
+    params:
+      data_root: ${oc.env:ASTRO_DATA_ROOT,datasets/teddy_happy_orig}
+      dataset: ${oc.env:DATASET,teddy}
+      out_dir: ${oc.env:ASTRO_EXPERIMENT_ROOT,runs/teddy_happy_phosphoros}/predictions/${oc.env:DATASET,teddy}
+      workspace: ${preparation.grid.params.workspace}
+      executable_dir: ${preparation.grid.params.executable_dir}
+      threads: ${preparation.grid.params.threads}
+    inputs:
+      - ${oc.env:ASTRO_CATALOG_DIR,datasets/teddy_happy_orig/Teddy/forTemplateBased}/${oc.env:DATASET,teddy}T_B${oc.env:ASTRO_TEMPLATE_SUFFIX,.cat}
+      - ${oc.env:ASTRO_CATALOG_DIR,datasets/teddy_happy_orig/Teddy/forTemplateBased}/${oc.env:DATASET,teddy}T_C${oc.env:ASTRO_TEMPLATE_SUFFIX,.cat}
+      - ${oc.env:ASTRO_CATALOG_DIR,datasets/teddy_happy_orig/Teddy/forTemplateBased}/${oc.env:DATASET,teddy}T_D${oc.env:ASTRO_TEMPLATE_SUFFIX,.cat}
+      - ${preparation.grid.params.workspace}/grid_receipt.json
+    outputs:
+      - ${preparation.predictions.params.out_dir}/B_predictions.parquet
+      - ${preparation.predictions.params.out_dir}/C_predictions.parquet
+      - ${preparation.predictions.params.out_dir}/D_predictions.parquet
+      - ${preparation.predictions.params.out_dir}/metrics.csv
+      - ${preparation.predictions.params.out_dir}/complete.json
+      - ${preparation.predictions.params.out_dir}/audit.json
+methods:
+  phosphoros_B:
+    kind: saved
+    predictions: ${preparation.predictions.params.out_dir}/B_predictions.parquet
+    split: B
+    report: &phosphoros_report
+      id_column: object_id
+      truth_column: z_spec
+      prediction_column: z_pred
+      status_column: pdf_status
+      ok_statuses: [0]
+      lower_column: ppub_lo68
+      upper_column: ppub_hi68
+      nominal_coverage: 0.68
+      role: validation
+  phosphoros_C:
+    kind: saved
+    predictions: ${preparation.predictions.params.out_dir}/C_predictions.parquet
+    split: C
+    report: *phosphoros_report
+  phosphoros_D:
+    kind: saved
+    predictions: ${preparation.predictions.params.out_dir}/D_predictions.parquet
+    split: D
+    report: *phosphoros_report

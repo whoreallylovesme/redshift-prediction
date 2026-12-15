@@ -69,6 +69,8 @@ class RecipesTest(TestCase):
                 "euclid_nnpz",
                 "euclid_object_classifier",
                 "euclid_object_classifier_train",
+                "teddy_happy_tabpfn",
+                "teddy_happy_phosphoros",
             },
         )
         for path in flows:

@@ -42,6 +42,13 @@ def write_panel(root: Path, dataset: str, split: str, n: int = 32) -> None:
 
 
 class TeddyHappyAggregateTests(TeddyHappyTestCase):
+    def test_phosphoros_prediction_path(self) -> None:
+        root = Path("experiment")
+        self.assertEqual(
+            aggregate.prediction_path(root, "teddy", "phosphoros", "B"),
+            root / "phosphoros" / "teddy" / "B_predictions.parquet",
+        )
+
     def test_metrics_and_independent_replay(self) -> None:
         truth = np.array([0.0, 0.5, 1.0])
         prediction = np.array([0.15, 0.5, 1.3])
@@ -86,8 +93,8 @@ class TeddyHappyAggregateTests(TeddyHappyTestCase):
                 per_model = pd.read_csv(output / "per_model_metrics.csv")
                 paired = pd.read_csv(output / "clip_paired_bootstrap.csv")
                 assert result["status"] == "PASS"
-                assert len(common) == 39
-                assert len(per_model) == 39
+                assert len(common) == 45
+                assert len(per_model) == 45
                 assert len(paired) == 6
                 assert set(common.n) == {32}
                 assert set(per_model[per_model.model.isin(aggregate.TABULAR_MODELS)].n) == {33}

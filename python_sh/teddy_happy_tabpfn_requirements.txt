@@ -1,0 +1,5 @@
+tabpfn==2.0.9
+pandas>=2,<3
+scikit-learn>=1.6,<1.7
+pyarrow>=14
+torch>=2.1,<3

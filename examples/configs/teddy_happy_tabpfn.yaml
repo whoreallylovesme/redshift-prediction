@@ -1,0 +1,48 @@
+name: Teddy/Happy TabPFN train-A frozen-BCD
+output: ${oc.env:ASTRO_EXPERIMENT_ROOT,runs/teddy_happy_tabpfn}/pipeline
+task: photoz.report:PHOTOZ
+cache: false
+workers: 1
+threads_per_method: 2
+preparation:
+  tabpfn:
+    action: python_sh.fit_teddy_happy_tabpfn:prepare
+    params:
+      dataset: ${oc.env:DATASET,teddy}
+      data_root: ${oc.env:ASTRO_DATA_ROOT,datasets/teddy_happy_orig}
+      out_dir: ${oc.env:ASTRO_EXPERIMENT_ROOT,runs/teddy_happy_tabpfn}/artifacts/${oc.env:DATASET,teddy}
+      gpu_uuid: ${oc.env:ASTRO_GPU_UUID,REQUIRE_ADMITTED_GPU_UUID}
+    inputs:
+      - ${oc.env:ASTRO_CATALOG_DIR,datasets/teddy_happy_orig/Teddy}/${oc.env:DATASET,teddy}_A
+      - ${oc.env:ASTRO_CATALOG_DIR,datasets/teddy_happy_orig/Teddy}/${oc.env:DATASET,teddy}_B
+      - ${oc.env:ASTRO_CATALOG_DIR,datasets/teddy_happy_orig/Teddy}/${oc.env:DATASET,teddy}_C
+      - ${oc.env:ASTRO_CATALOG_DIR,datasets/teddy_happy_orig/Teddy}/${oc.env:DATASET,teddy}_D
+      - ${oc.env:HOME}/.cache/tabpfn/tabpfn-v2-regressor.ckpt
+    outputs:
+      - ${preparation.tabpfn.params.out_dir}/B_predictions.parquet
+      - ${preparation.tabpfn.params.out_dir}/C_predictions.parquet
+      - ${preparation.tabpfn.params.out_dir}/D_predictions.parquet
+      - ${preparation.tabpfn.params.out_dir}/fit_receipt.json
+      - ${preparation.tabpfn.params.out_dir}/metrics.csv
+      - ${preparation.tabpfn.params.out_dir}/complete.json
+      - ${preparation.tabpfn.params.out_dir}/audit.json
+methods:
+  tabpfn_B:
+    kind: saved
+    predictions: ${preparation.tabpfn.params.out_dir}/B_predictions.parquet
+    split: B
+    report: &tabpfn_report
+      id_column: object_id
+      truth_column: z_spec
+      prediction_column: z_pred
+      role: validation
+  tabpfn_C:
+    kind: saved
+    predictions: ${preparation.tabpfn.params.out_dir}/C_predictions.parquet
+    split: C
+    report: *tabpfn_report
+  tabpfn_D:
+    kind: saved
+    predictions: ${preparation.tabpfn.params.out_dir}/D_predictions.parquet
+    split: D
+    report: *tabpfn_report

@@ -16,7 +16,7 @@ SPLITS = ("B", "C", "D")
 TABULAR_MODELS = ("catboost", "rf", "mlp", "llr", "gam")
 IMAGE_MODELS = ("convnext_tiny", "efficientnet_b0", "vit_tiny", "capsnet_6ch")
 CLIP_MODELS = ("r_random", "r_clip", "c_random", "c_clip_random")
-MODELS = TABULAR_MODELS + IMAGE_MODELS + CLIP_MODELS
+MODELS = TABULAR_MODELS + IMAGE_MODELS + ("tabpfn", "phosphoros") + CLIP_MODELS
 LABELS = {
     "catboost": "CatBoost",
     "rf": "Random Forest",
@@ -27,6 +27,8 @@ LABELS = {
     "efficientnet_b0": "EfficientNet-B0",
     "vit_tiny": "ViT-Tiny",
     "capsnet_6ch": "CapsNet-6ch",
+    "tabpfn": "TabPFN",
+    "phosphoros": "Phosphoros",
     "r_random": "ResNet6 I+T random",
     "r_clip": "ResNet6 I+T CLIP",
     "c_random": "DeyLatent6 I+T random",
@@ -135,6 +137,10 @@ def read_predictions(path: Path) -> Predictions:
 def prediction_path(root: Path, dataset: str, model: str, split: str) -> Path:
     if model in TABULAR_MODELS:
         return root / "tabular" / "runs" / dataset / model / f"{split}_predictions.parquet"
+    if model == "tabpfn":
+        return root / "tabpfn" / dataset / f"{split}_predictions.parquet"
+    if model == "phosphoros":
+        return root / "phosphoros" / dataset / f"{split}_predictions.parquet"
     if model in IMAGE_MODELS:
         if dataset == "teddy":
             attempt = "capsnet6ch" if model == "capsnet_6ch" else model
