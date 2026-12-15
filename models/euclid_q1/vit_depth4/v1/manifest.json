@@ -1,0 +1,98 @@
+{
+  "format_version": 1,
+  "name": "ViT-4 image-only",
+  "task": "Euclid Q1 photometric redshift",
+  "weights_format": "PyTorch state_dict per member",
+  "architecture": "photoz.models.nn.euclid_vit.ImageOnlyViT(depth=4)",
+  "loader": "photoz.training.vit_image_only.load_frozen_state",
+  "loader_kwargs": {
+    "architecture": "vit",
+    "depth": 4
+  },
+  "recipe": "examples/configs/euclid_vit_architecture.yaml",
+  "parameters_per_member": 2114312,
+  "state_keys_per_member": 62,
+  "input": {
+    "image": [12, 64, 64],
+    "channels": "Four flux, four error and four validity-mask channels in VIS/Y/J/H order",
+    "redshift_bins": 200,
+    "redshift_space": "log1p(z), equal bins from 0 to log(7)"
+  },
+  "ensemble": {
+    "members": 6,
+    "aggregation": "Arithmetic mean of member median z predictions; equal-weight mixture for ensemble PDF"
+  },
+  "training": {
+    "initialization": "random",
+    "finetune_rows": 21156,
+    "epochs": 40,
+    "checkpoint": "last epoch"
+  },
+  "development_zval": {
+    "n": 1071,
+    "status": "historical development validation",
+    "nmad": 0.06113789047930052,
+    "outliers": 0.14005602240896359,
+    "bias": 0.0011081681299044675
+  },
+  "north_development": {
+    "n": 43832,
+    "status": "historically exposed development evaluation",
+    "nmad": 0.04919271860358266,
+    "outliers": 0.10170651578755248,
+    "bias": -0.0009035898397968818
+  },
+  "upstream_dataset": "https://huggingface.co/datasets/whoreallylovesme/euclid-q1-photoz-1m",
+  "preprocessing": {
+    "normalizers": {
+      "file": "normalizers.json",
+      "bytes": 1565,
+      "sha256": "c951e1699d889c028f746d324552d9e7bacef5b0aaccc35e0398232415432f6c"
+    }
+  },
+  "provenance": {
+    "source_commit": "c1e3b5ff49f6a420989d28420a2621628eb600d0",
+    "config_sha256": "0c104c5a1243332d01230f6af276e1f9f0ac7dd2bae72984fc5e55d5ebaa7f4d",
+    "flow_run": "experiments/euclid_q1_vit_architecture_2026_12_14/302fe8c3-590f-4e59-88d3-c16e53082cb6",
+    "independent_metric_recheck_max_abs_difference": 0.0
+  },
+  "total_weight_bytes": 50868894,
+  "members": [
+    {
+      "seed": 20261025,
+      "file": "ViTDepth4Random_20261025_state.pt",
+      "bytes": 8478149,
+      "sha256": "fb7a91672067a5b66011cf69c8db7001a9cde3bdba4c367f5964f57f97c12865"
+    },
+    {
+      "seed": 20261026,
+      "file": "ViTDepth4Random_20261026_state.pt",
+      "bytes": 8478149,
+      "sha256": "0f7ef15ae79f627d65d6b9b7ec6127d45952514639f7f7ae6a20ad80ea6354eb"
+    },
+    {
+      "seed": 20261027,
+      "file": "ViTDepth4Random_20261027_state.pt",
+      "bytes": 8478149,
+      "sha256": "ed49570b20541ab219500403cbb426574501925e639a6ce524afd4feecc2c8d6"
+    },
+    {
+      "seed": 20261028,
+      "file": "ViTDepth4Random_20261028_state.pt",
+      "bytes": 8478149,
+      "sha256": "6bfd4fb727a276f99bc60abc72309227bdede40a35372fe374754906a856ebd7"
+    },
+    {
+      "seed": 20261029,
+      "file": "ViTDepth4Random_20261029_state.pt",
+      "bytes": 8478149,
+      "sha256": "2f19b5c4b999d0d89a99ab41dacbf0ab9eb18fd07bbe91026f839d2a0553d9b2"
+    },
+    {
+      "seed": 20261030,
+      "file": "ViTDepth4Random_20261030_state.pt",
+      "bytes": 8478149,
+      "sha256": "71c6e1d29c1cb0cd5c231503cc86d722ce85dee1a03474d987659c292c3960f2"
+    }
+  ]
+}

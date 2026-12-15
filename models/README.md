@@ -21,6 +21,11 @@ models/euclid_q1/fs_honest_classifier/v1/
 └── reproduction.json
 ```
 
+Дополнительные inference-релизы:
+
+- `models/euclid_q1/p_final/` — основной ансамбль P_final с нормировками и table descriptor;
+- `models/euclid_q1/vit_depth4/v1/` — шесть image-only ViT-4 с manifest и image normalizer.
+
 ## Loader
 
 ```python
