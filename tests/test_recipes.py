@@ -71,6 +71,7 @@ class RecipesTest(TestCase):
                 "euclid_object_classifier_train",
                 "teddy_happy_tabpfn",
                 "teddy_happy_phosphoros",
+                "teddy_happy_aggregate",
             },
         )
         for path in flows:

@@ -1,0 +1,64 @@
+name: Teddy/Happy common-ID model panel
+output: ${oc.env:ASTRO_AGGREGATE_ROOT,runs/teddy_happy_aggregate}/pipeline
+task: photoz.report:PHOTOZ
+cache: false
+workers: 1
+threads_per_method: 2
+preparation:
+  aggregate:
+    action: python_sh.aggregate_teddy_happy_rerun:prepare
+    params:
+      root: ${oc.env:ASTRO_EXPERIMENT_ROOT,runs/teddy_happy_experiment}
+      data_root: ${oc.env:ASTRO_DATA_ROOT,datasets/teddy_happy_orig}
+      dataset: ${oc.env:DATASET,teddy}
+      output: ${oc.env:ASTRO_AGGREGATE_ROOT,runs/teddy_happy_aggregate}/aggregated/${oc.env:DATASET,teddy}
+      draws: ${oc.env:ASTRO_BOOTSTRAP_DRAWS,2000}
+    inputs: []
+    outputs:
+      - ${preparation.aggregate.params.output}/per_model_metrics.csv
+      - ${preparation.aggregate.params.output}/presentation_metrics.csv
+      - ${preparation.aggregate.params.output}/clip_paired_bootstrap.csv
+      - ${preparation.aggregate.params.output}/presentation_tables.md
+      - ${preparation.aggregate.params.output}/audit.json
+      - ${preparation.aggregate.params.output}/reference_discrepancies.csv
+      - ${preparation.aggregate.params.output}/phosphoros_B_predictions.parquet
+      - ${preparation.aggregate.params.output}/phosphoros_C_predictions.parquet
+      - ${preparation.aggregate.params.output}/phosphoros_D_predictions.parquet
+      - ${preparation.aggregate.params.output}/common_ids_B.parquet
+      - ${preparation.aggregate.params.output}/common_ids_C.parquet
+      - ${preparation.aggregate.params.output}/common_ids_D.parquet
+methods:
+  tabpfn_B:
+    kind: saved
+    predictions: ${preparation.aggregate.params.root}/tabpfn/${oc.env:DATASET,teddy}/B_predictions.parquet
+    split: B
+    report: &model_report
+      id_column: object_id
+      truth_column: z_spec
+      prediction_column: z_pred
+      role: validation
+  tabpfn_C:
+    kind: saved
+    predictions: ${preparation.aggregate.params.root}/tabpfn/${oc.env:DATASET,teddy}/C_predictions.parquet
+    split: C
+    report: *model_report
+  tabpfn_D:
+    kind: saved
+    predictions: ${preparation.aggregate.params.root}/tabpfn/${oc.env:DATASET,teddy}/D_predictions.parquet
+    split: D
+    report: *model_report
+  phosphoros_B:
+    kind: saved
+    predictions: ${preparation.aggregate.params.output}/phosphoros_B_predictions.parquet
+    split: B
+    report: *model_report
+  phosphoros_C:
+    kind: saved
+    predictions: ${preparation.aggregate.params.output}/phosphoros_C_predictions.parquet
+    split: C
+    report: *model_report
+  phosphoros_D:
+    kind: saved
+    predictions: ${preparation.aggregate.params.output}/phosphoros_D_predictions.parquet
+    split: D
+    report: *model_report

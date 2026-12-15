@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import os
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 from teddy_happy_testcase import TeddyHappyTestCase
+
+from lib.config import load_flow
+from runtime.pipeline import run_config
 
 SOURCE = Path(__file__).resolve().parents[1] / "python_sh" / "aggregate_teddy_happy_rerun.py"
 SPEC = importlib.util.spec_from_file_location("aggregate_teddy_happy_rerun_tested", SOURCE)
@@ -39,6 +45,17 @@ def write_panel(root: Path, dataset: str, split: str, n: int = 32) -> None:
             pd.DataFrame(
                 {"object_id": model_ids.astype(str), "z_spec": model_truth, "z_pred": prediction}
             ).to_parquet(path, index=False)
+
+
+def write_ml_reference(root: Path, dataset: str, split: str) -> None:
+    path = root / dataset.capitalize() / f"{dataset}_{split}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = ["# id mag_r u-g g-r r-i i-z z_spec feat1 feat2 feat3 feat4 feat5\n"]
+    truth = np.linspace(0.01, 0.8, 32)
+    for index, object_id in enumerate(range(1_000_000, 1_000_032)):
+        lines.append(f"{object_id} 0 0 0 0 0 {truth[index]} 0 0 0 0 0\n")
+    lines.append(f"1000000 0 0 0 0 0 {truth[0]} 0 0 0 0 0\n")
+    path.write_text("".join(lines), encoding="utf-8")
 
 
 class TeddyHappyAggregateTests(TeddyHappyTestCase):
@@ -99,3 +116,54 @@ class TeddyHappyAggregateTests(TeddyHappyTestCase):
                 assert set(common.n) == {32}
                 assert set(per_model[per_model.model.isin(aggregate.TABULAR_MODELS)].n) == {33}
                 assert (output / "presentation_tables.md").is_file()
+
+    def test_prefect_prepare_action(self) -> None:
+        root = self.tmp_path / "root"
+        for split in aggregate.SPLITS:
+            write_panel(root, "teddy", split)
+            write_ml_reference(root, "teddy", split)
+        phos_path = aggregate.prediction_path(root, "teddy", "phosphoros", "B")
+        phos = pd.read_parquet(phos_path)
+        phos.loc[0, "z_spec"] += 0.00151457
+        phos.to_parquet(phos_path, index=False)
+        self.assertTrue(callable(getattr(aggregate, "prepare", None)))
+        self.assertTrue(Path("examples/configs/teddy_happy_aggregate.yaml").is_file())
+        environment = {
+            "ASTRO_EXPERIMENT_ROOT": str(root),
+            "ASTRO_AGGREGATE_ROOT": str(self.tmp_path / "result"),
+            "ASTRO_BOOTSTRAP_DRAWS": "20",
+            "ASTRO_DATA_ROOT": str(root),
+            "DATASET": "teddy",
+        }
+        with patch.dict(os.environ, environment, clear=False):
+            result = run_config(load_flow(Path("examples/configs/teddy_happy_aggregate.yaml")))
+        output = self.tmp_path / "result" / "aggregated" / "teddy"
+        audit = json.loads((output / "audit.json").read_text())
+        self.assertEqual(audit["common_rows"], 45)
+        self.assertEqual(audit["bootstrap_draws"], 20)
+        self.assertEqual(audit["reference_discrepancies"], 1)
+        derived = pd.read_parquet(output / "phosphoros_B_predictions.parquet")
+        original = pd.read_parquet(phos_path)
+        self.assertTrue(derived.object_id.map(type).eq(str).all())
+        np.testing.assert_allclose(derived.z_pred, original.z_pred)
+        np.testing.assert_allclose(derived.z_spec_template, original.z_spec)
+        self.assertEqual(derived.z_spec.iloc[0], 0.01)
+        self.assertEqual(len(pd.read_csv(result / "metrics.csv")), 6)
+        self.assertTrue((result / "report.html").is_file())
+        report = json.loads((result / "report-data.json").read_text())
+        self.assertEqual(
+            set(report["metadata"]["preparation"]["aggregate"]),
+            {
+                str(output / name)
+                for name in (
+                    "per_model_metrics.csv",
+                    "presentation_metrics.csv",
+                    "clip_paired_bootstrap.csv",
+                    "presentation_tables.md",
+                    "audit.json",
+                    "reference_discrepancies.csv",
+                    *(f"common_ids_{split}.parquet" for split in aggregate.SPLITS),
+                    *(f"phosphoros_{split}_predictions.parquet" for split in aggregate.SPLITS),
+                )
+            },
+        )

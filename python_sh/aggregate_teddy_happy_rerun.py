@@ -161,6 +161,68 @@ def load_split(root: Path, dataset: str, split: str) -> dict[str, Predictions]:
     return result
 
 
+def canonical_reference(
+    predictions: Predictions, path: Path
+) -> tuple[Predictions, pd.DataFrame, dict[str, Any]]:
+    columns = [
+        "object_id",
+        "mag_r",
+        "u-g",
+        "g-r",
+        "r-i",
+        "i-z",
+        "z_spec",
+        "feat1",
+        "feat2",
+        "feat3",
+        "feat4",
+        "feat5",
+    ]
+    frame = pd.read_csv(
+        path,
+        sep=r"\s+",
+        comment="#",
+        header=None,
+        names=columns,
+        dtype={"object_id": "string"},
+    )
+    if frame.empty or not frame.object_id.str.fullmatch(r"[0-9]+").all():
+        raise ValueError(f"Invalid canonical catalogue {path}")
+    frame = frame.drop_duplicates("object_id", keep="last").reset_index(drop=True)
+    truth = frame.z_spec.to_numpy(dtype=np.float64)
+    if not np.isfinite(truth).all() or (truth <= -1).any():
+        raise ValueError(f"Invalid canonical redshift in {path}")
+    positions = pd.Index(frame.object_id).get_indexer(predictions.ids.astype(str))
+    if (positions < 0).any():
+        raise ValueError(f"Phosphoros IDs are absent from canonical catalogue {path}")
+    canonical = truth[positions]
+    difference = canonical - predictions.z_spec
+    discrepancies = np.abs(difference) > 1e-6
+    changed = pd.DataFrame(
+        {
+            "object_id": predictions.ids[discrepancies],
+            "canonical_z_spec": canonical[discrepancies],
+            "template_z_spec": predictions.z_spec[discrepancies],
+            "abs_difference": np.abs(difference[discrepancies]),
+        }
+    )
+    aligned = Predictions(
+        predictions.ids,
+        canonical,
+        predictions.z_pred,
+        predictions.crps,
+        predictions.source,
+        predictions.sha256,
+    )
+    return aligned, changed, {
+        "rule": "canonical_ml_last_row_wins",
+        "path": str(path),
+        "sha256": sha256_file(path),
+        "n_discrepancies": int(discrepancies.sum()),
+        "max_abs_difference": float(np.max(np.abs(difference))),
+    }
+
+
 def common_panel(
     predictions: dict[str, Predictions],
 ) -> tuple[npt.NDArray[np.int64], dict[str, Predictions], float]:
@@ -256,13 +318,16 @@ def markdown_table(frame: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
-def aggregate(root: Path, dataset: str, output: Path, draws: int) -> dict[str, Any]:
+def aggregate(
+    root: Path, dataset: str, output: Path, draws: int, data_root: Path | None = None
+) -> dict[str, Any]:
     if dataset not in ("teddy", "happy"):
         raise ValueError("dataset must be teddy or happy")
     output.mkdir(parents=True, exist_ok=False)
     per_model_rows: list[dict[str, Any]] = []
     common_rows: list[dict[str, Any]] = []
     paired_rows: list[dict[str, Any]] = []
+    reference_rows: list[dict[str, Any]] = []
     audit: dict[str, Any] = {
         "status": "PASS",
         "dataset": dataset,
@@ -274,6 +339,7 @@ def aggregate(root: Path, dataset: str, output: Path, draws: int) -> dict[str, A
             "outlier=abs(delta)>=0.15; bias=median(delta)"
         ),
         "splits": {},
+        "reference_policy": "canonical_ml_last_row_wins" if data_root else "source_labels",
         "max_common_metric_abs_error": 0.0,
     }
     tables = [
@@ -282,11 +348,32 @@ def aggregate(root: Path, dataset: str, output: Path, draws: int) -> dict[str, A
         (
             "Обучение только на A; B/C/D — frozen inference. "
             "CLIP: I↔T, 12 SSL + 40 FT, seed 200. CRPS дан в единицах log1p(z)."
+            + (
+                " Phosphoros: z_spec из ML last row; template z_spec сохранён."
+                if data_root is not None
+                else ""
+            )
         ),
         "",
     ]
     for split_index, split in enumerate(SPLITS):
         raw = load_split(root, dataset, split)
+        reference: dict[str, Any] | None = None
+        if data_root is not None:
+            template = raw["phosphoros"]
+            canonical_path = data_root / dataset.capitalize() / f"{dataset}_{split}"
+            canonical, changed, reference = canonical_reference(template, canonical_path)
+            reference["template_prediction_sha256"] = template.sha256
+            raw["phosphoros"] = canonical
+            reference_rows.extend(changed.assign(split=split).to_dict("records"))
+            pd.DataFrame(
+                {
+                    "object_id": canonical.ids.astype(str),
+                    "z_spec": canonical.z_spec,
+                    "z_spec_template": template.z_spec,
+                    "z_pred": canonical.z_pred,
+                }
+            ).to_parquet(output / f"phosphoros_{split}_predictions.parquet", index=False)
         ids, aligned, max_z_error = common_panel(raw)
         split_audit: dict[str, Any] = {
             "common_n": len(ids),
@@ -297,6 +384,8 @@ def aggregate(root: Path, dataset: str, output: Path, draws: int) -> dict[str, A
                 for model, item in raw.items()
             },
         }
+        if reference is not None:
+            split_audit["reference_harmonization"] = reference
         for model in MODELS:
             full = metrics(raw[model].z_spec, raw[model].z_pred, raw[model].crps)
             per_model_rows.append(
@@ -364,7 +453,12 @@ def aggregate(root: Path, dataset: str, output: Path, draws: int) -> dict[str, A
     per_model.to_csv(output / "per_model_metrics.csv", index=False)
     common.to_csv(output / "presentation_metrics.csv", index=False)
     paired.to_csv(output / "clip_paired_bootstrap.csv", index=False)
+    pd.DataFrame(
+        reference_rows,
+        columns=["split", "object_id", "canonical_z_spec", "template_z_spec", "abs_difference"],
+    ).to_csv(output / "reference_discrepancies.csv", index=False)
     (output / "presentation_tables.md").write_text("\n".join(tables), encoding="utf-8")
+    audit["reference_discrepancies"] = len(reference_rows)
     audit["per_model_rows"] = len(per_model)
     audit["common_rows"] = len(common)
     audit["paired_rows"] = len(paired)
@@ -373,6 +467,18 @@ def aggregate(root: Path, dataset: str, output: Path, draws: int) -> dict[str, A
         json.dumps(audit, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     return audit
+
+
+def prepare(
+    *,
+    root: Path | str,
+    dataset: str,
+    output: Path | str,
+    draws: int | str = 2000,
+    data_root: Path | str | None = None,
+) -> dict[str, Any]:
+    canonical_root = Path(data_root) if data_root is not None else None
+    return aggregate(Path(root), dataset, Path(output), int(draws), data_root=canonical_root)
 
 
 def main() -> None:
