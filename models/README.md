@@ -82,7 +82,7 @@ with model_file("euclid_q1/fs_honest_classifier", "v1", "calibrator") as path:
     print(path)
 ```
 
-`read_release_manifest` проверяет идентичность release, `model_file` — размер и SHA-256, `load_pickle` дополнительно проверяет тип модели. Загрузка через `importlib.resources` не зависит от текущего рабочего каталога. `lib/models/registry.py` остаётся реестром фабрик архитектур.
+`read_release_manifest` проверяет идентичность release, `model_file` — размер и SHA-256, `load_pickle` дополнительно проверяет тип модели. Для sklearn-compatible joblib-релизов используется `load_joblib`; сегментированные артефакты собираются через `materialize_artifact` с проверкой порядка ролей, суммарного размера и SHA-256. Загрузка через `importlib.resources` не зависит от текущего рабочего каталога. `lib/models/registry.py` остаётся реестром фабрик архитектур.
 
 ## Проверки и публикация
 
@@ -116,3 +116,6 @@ with model_file("euclid_q1/fs_honest_classifier", "v1", "calibrator") as path:
 - `euclid_q1/fs_honest_classifier/v1` — канонический versioned release с общим loader.
 - `euclid_q1/p_final` — ансамбль из шести PyTorch-моделей; загрузка, манифест и проверка целостности описаны в его [README](euclid_q1/p_final/README.md).
 - `euclid_q1/vit_depth4/v1` — шесть image-only ViT-4 с canonical manifest и image normalizer; [model card](euclid_q1/vit_depth4/v1/README.md).
+- `euclid_q1/euclid_baselines/v1` — CatBoost, RF, ANNz, LLR, GAM и TabPFN;
+- `euclid_q1/resnet_image_only/v1` — шесть ResNet только на изображениях;
+- `euclid_q1/vit_image_only/v1` — шесть ViT только на изображениях.

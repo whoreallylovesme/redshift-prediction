@@ -1,0 +1,29 @@
+{
+  "status": "FULL_REPLAY_PASS_WITH_NUMERIC_NOTE",
+  "training_repeated": false,
+  "n": 43832,
+  "batch_size": 512,
+  "seed_count": 6,
+  "max_abs_seed_median_gap": 5.150302067491452e-6,
+  "max_abs_point_gap": 8.14129029969024e-7,
+  "actual_metrics": {
+    "nmad": 0.049090472746994795,
+    "outliers": 0.08562237634604855,
+    "bias": 0.00402859741264854
+  },
+  "report_metrics": {
+    "nmad": 0.04909047240267227,
+    "outliers": 0.08562237634604855,
+    "bias": 0.004028598350898209
+  },
+  "metric_abs_gap": {
+    "nmad": 3.443225288224383e-10,
+    "outliers": 0.0,
+    "bias": -9.382496689303021e-10
+  },
+  "registry_entrypoint": true,
+  "ensemble_file": "ResNetImageRandom_ensemble_pred.npz",
+  "original_experiment": "euclid_q1_resnet_image_only_2026_12_10",
+  "original_predictions": "current_n_v3",
+  "registry_verification_experiment": "euclid_q1_model_registry_2026_12_14/full_image_replay_2026_12_16_v6"
+}

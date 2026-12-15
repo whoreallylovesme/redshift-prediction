@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 import pickle
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
 from typing import Any
 
+import joblib
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sklearn.base import BaseEstimator
 
 from lib.utils.artifacts import ArtifactFile
 
@@ -27,7 +31,7 @@ class InputSchema(BaseModel):
     schema_: str = Field(alias="schema")
     dtype: str
     blocks: list[FeatureBlock] = Field(min_length=1)
-    class_names: list[str] = Field(min_length=1)
+    class_names: list[str] = Field(default_factory=list)
 
 
 class ReleaseManifest(BaseModel):
@@ -111,6 +115,77 @@ def load_pickle[T](
     with model_file(model_id, release, "weights", root=registry_root) as path:
         with path.open("rb") as stream:
             model = pickle.load(stream)
+    if not isinstance(model, expected_type):
+        raise TypeError(f"Loaded model is not a {expected_type.__name__}")
+    return model
+
+
+@contextmanager
+def materialize_artifact(
+    model_id: str,
+    release: str,
+    role: str,
+    *,
+    root: Path | Traversable | None = None,
+) -> Iterator[Path]:
+    registry_root = _root(root)
+    manifest = read_release_manifest(model_id, release, root=registry_root)
+    if role in manifest.artifacts:
+        with model_file(model_id, release, role, root=registry_root) as path:
+            yield path
+        return
+    record = manifest.config["assembled_artifacts"][role]
+    roles = [item for item in manifest.weight_roles if item.startswith(f"{role}_")]
+    if roles != record["roles"] or len(roles) != len(set(roles)):
+        raise ValueError(f"Invalid {role} shard sequence")
+    digest = hashlib.sha256()
+    size = 0
+    with TemporaryDirectory() as directory:
+        destination = Path(directory) / "artifact.bin"
+        with destination.open("wb") as output:
+            for item in record["roles"]:
+                with model_file(model_id, release, item, root=registry_root) as path:
+                    with path.open("rb") as source:
+                        while chunk := source.read(8 * 1024**2):
+                            output.write(chunk)
+                            digest.update(chunk)
+                            size += len(chunk)
+        if size != record["bytes"] or digest.hexdigest() != record["sha256"]:
+            raise ValueError(f"Invalid {role} assembled digest or byte count")
+        yield destination
+
+
+def validate_environment(environment: Mapping[str, Any]) -> None:
+    for package, expected_value in environment.items():
+        if package == "python":
+            continue
+        expected = str(expected_value)
+        actual = importlib.metadata.version(package)
+        current = actual.split("+", 1)[0] if package == "torch" else actual
+        if current != expected:
+            raise ValueError(f"{package} {expected} is required; current is {actual}")
+
+
+def load_joblib[T](
+    model_id: str,
+    release: str,
+    role: str = "weights",
+    *,
+    expected_type: type[T] = BaseEstimator,
+    root: Path | Traversable | None = None,
+) -> T:
+    registry_root = _root(root)
+    manifest = read_release_manifest(model_id, release, root=registry_root)
+    if manifest.loader != "joblib_sharded_v1":
+        raise ValueError(f"Unsupported model loader {manifest.loader!r}")
+    environment = (
+        manifest.config["tabpfn"]["environment"]
+        if role.startswith("tabpfn_")
+        else manifest.environment
+    )
+    validate_environment(environment)
+    with materialize_artifact(model_id, release, role, root=registry_root) as path:
+        model = joblib.load(path)
     if not isinstance(model, expected_type):
         raise TypeError(f"Loaded model is not a {expected_type.__name__}")
     return model

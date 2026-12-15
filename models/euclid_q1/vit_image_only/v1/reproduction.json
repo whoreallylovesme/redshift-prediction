@@ -1,0 +1,45 @@
+{
+  "status": "FULL_REPLAY_WITH_NUMERIC_NOTE",
+  "training_repeated": false,
+  "source_experiment": "euclid_q1_vit_image_only_2026_12_14",
+  "source_flow": "6903a451-3b41-4f8d-8dc0-88328d7c6976",
+  "source_prediction_sha256": "5f027c6f7c88c462212575f54b715c2079194fec03b13863bc6101d83de6030f",
+  "strict_state_load": true,
+  "N": 43832,
+  "FS": 1071,
+  "max_abs_seed_median_gap_N": 0.01983484524503565,
+  "max_abs_point_gap_N": 0.0030399361300605943,
+  "actual_metrics_N": {
+    "nmad": 0.04994010286256696,
+    "outliers": 0.10485490052929367,
+    "bias": -0.001464385746345207
+  },
+  "report_metrics_N": {
+    "nmad": 0.0499368585008232,
+    "outliers": 0.10490052929366674,
+    "bias": -0.001458032213567773
+  },
+  "metric_abs_gap_N": {
+    "nmad": 3.2443617437594163e-6,
+    "outliers": -4.562876437307073e-05,
+    "bias": -6.35353277743389e-06
+  },
+  "actual_metrics_FS": {
+    "nmad": 0.05872603803381667,
+    "outliers": 0.13632119514472454,
+    "bias": 0.001084355926644239
+  },
+  "report_metrics_FS": {
+    "nmad": 0.05881167647423687,
+    "outliers": 0.13632119514472454,
+    "bias": 0.0010851746796493402
+  },
+  "metric_abs_gap_FS": {
+    "nmad": -8.56384404201993e-05,
+    "outliers": 0.0,
+    "bias": -8.187530051012842e-07
+  },
+  "note": "Full replay is close to the source report but not bit-identical. N displayed metrics match at report precision; F/S NMAD differs in the fourth decimal place.",
+  "ensemble_file": "ViTImageRandom_ensemble_pred.npz",
+  "registry_verification_experiment": "euclid_q1_model_registry_2026_12_14/full_image_replay_2026_12_16_v6"
+}

@@ -8,6 +8,9 @@
 | [Euclid F_VALID](../../../examples/configs/euclid.yaml) | Подготовленная фотометрия, Phosphoros Core, его конфиг и сетки. Метод выдаёт точечный прогноз и PDF. [Ресурсы Euclid](../models/euclid_q1/README.md) |
 | [P_final · исторический полный рецепт](../models/euclid_q1/README.md) | Пакеты F/S, 1M для CLIP, метки, Phosphoros и AuxiliaryData. Запускает CLIP, шесть P_final, inference, классические модели и отчёт. |
 | [Euclid object classifier](../models/euclid_q1/fs_classifier.md) | Frozen HGB из versioned `models/` и feature bundle `object_id,pixel84,pfinal514`. Frozen inference или F/S-only training через `kind: external`. |
+| [Euclid baselines](../../../models/euclid_q1/euclid_baselines/v1/README.md) | Frozen CatBoost, RF, ANNz, LLR, GAM и TabPFN из versioned `models/`; обычный Parquet и общий `lib.inference.frozen:predict`. |
+| [Euclid ResNet image-only](../../../models/euclid_q1/resnet_image_only/v1/README.md) | Шесть frozen ResNet из versioned `models/`; существующий `euclid_clip` inference и `architecture: resnet_image_only` в YAML. |
+| [Euclid ViT image-only](../../../models/euclid_q1/vit_image_only/v1/README.md) | Шесть frozen ViT из versioned `models/`; существующий `euclid_clip` inference и `architecture: vit_image_only` в YAML. |
 
 ## Команды
 
