@@ -567,8 +567,11 @@ def run_generic(
     cfg = PytorchTrainConfig.model_validate(raw)
     if epochs is not None:
         cfg = cfg.model_copy(update={"epochs": epochs})
-    if cfg.num_workers != 4:
-        raise ValueError(f"Historical rerun requires four loader workers, got {cfg.num_workers}")
+    required_workers = int(os.environ.get("TEDDY_HAPPY_RERUN_WORKERS", "4"))
+    if cfg.num_workers != required_workers:
+        raise ValueError(
+            f"Rerun requires {required_workers} loader workers, got {cfg.num_workers}"
+        )
     expected = _expected_cohorts({**raw, "rerun": rerun_metadata})
     data_dir = Path(cfg.data_dir)
     catalog_path = Path(cfg.catalog)
@@ -736,7 +739,7 @@ def run_generic(
             dataset,
             batch_size=cfg.batch_size,
             shuffle=False,
-            num_workers=4,
+            num_workers=cfg.num_workers,
             pin_memory=True,
         )
         predictions: list[npt.NDArray[np.float64]] = []

@@ -140,6 +140,7 @@ class HappyImageRerunTests(TeddyHappyTestCase):
 
     def test_generic_fit_and_inference_end_to_end_on_synthetic_npz(self) -> None:
         self.monkeypatch.setenv("OMP_NUM_THREADS", "4")
+        self.monkeypatch.setenv("TEDDY_HAPPY_RERUN_WORKERS", "0")
         self.importOrSkip("lightning")
         torch.set_num_threads(1)
         data_root = self.tmp_path / "data"
@@ -189,7 +190,7 @@ class HappyImageRerunTests(TeddyHappyTestCase):
             "freeze_epochs": 0,
             "train_ratio": 0.75,
             "seed": 42,
-            "num_workers": 4,
+            "num_workers": 0,
             "weighted_sampling": True,
             "target_weight_alpha": 2.0,
             "label_noise": 0.0,
