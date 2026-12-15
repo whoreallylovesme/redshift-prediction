@@ -173,7 +173,7 @@ class TeddyHappyPhosphorosTests(unittest.TestCase):
             self.assertEqual(frame.object_id.tolist(), [object_id, 20])
             for band in "ugriz":
                 frame[band] = 0.0
-            converted = required("magnitudes_to_flux")(frame)
+            converted = required("sdss_asinh_to_flux")(frame)
             ledger = required("write_core_inputs")(converted, root / "input.fits", "B")
             self.assertTrue(ledger.eligible.all())
             with fits.open(root / "input.fits", memmap=False) as saved:
@@ -185,9 +185,14 @@ class TeddyHappyPhosphorosTests(unittest.TestCase):
                     },
                 )
                 self.assertEqual(int(saved[1].data["OBJECT_ID"][0]), object_id)
-                self.assertEqual(saved[1].data["FLUX_U"][0], 3631e6)
-                self.assertAlmostEqual(
-                    saved[1].data["FLUXERR_U"][0], 3631e6 * (np.log(10) / 2.5) * 0.1
+                a = np.log(10) / 2.5
+                b, f0 = 1.4e-10, 3767.04e6
+                expected = 2 * b * f0 * np.sinh(-np.log(b))
+                np.testing.assert_allclose(saved[1].data["FLUX_U"][0], expected, rtol=1e-14)
+                np.testing.assert_allclose(
+                    saved[1].data["FLUXERR_U"][0],
+                    a * 0.1 * np.sqrt(expected**2 + (2 * b * f0) ** 2),
+                    rtol=1e-14,
                 )
                 self.assertNotIn("GAL_EBV", saved[1].columns.names)
                 self.assertNotIn("z_spec", saved[1].columns.names)
@@ -200,6 +205,7 @@ class TeddyHappyPhosphorosTests(unittest.TestCase):
             workspace = root / "workspace"
             staged = required("stage_assets")(archive, workspace, expected_aux_sha=digest)
             self.assertEqual(len(staged), 40)
+            required("stage_prior")(runner.DEFAULT_PRIOR_FILE, workspace)
             self.assertTrue((workspace / "AuxiliaryData/AxisPriors").is_dir())
             self.assertTrue((workspace / "AuxiliaryData/LuminosityFunctionCurves").is_dir())
             model = required("model_grid_config")(workspace)
@@ -215,8 +221,44 @@ class TeddyHappyPhosphorosTests(unittest.TestCase):
             self.assertIn("normalization-solar-sed=solar_spectrum", redshift)
             self.assertNotIn("galactic-correction-coefficient-grid-file", redshift)
             self.assertNotIn("dust-column-density-column-name", redshift)
-            self.assertIn("luminosity-prior=NO", redshift)
-            self.assertIn("volume-prior=NO", redshift)
+            self.assertIn("luminosity-prior=YES", redshift)
+            self.assertIn("luminosity-prior-effectiveness=1", redshift)
+            self.assertIn("volume-prior=YES", redshift)
+            self.assertIn("volume-prior-effectiveness=0.3", redshift)
+            self.assertIn("Nz-prior=NO", redshift)
+            self.assertIn("luminosity-function-curve-1=PublicQ1/Mr_flat_minus24_to0", redshift)
+            prior = (
+                workspace
+                / "AuxiliaryData/LuminosityFunctionCurves"
+                / "PublicQ1/Mr_flat_minus24_to0.dat"
+            )
+            self.assertTrue(prior.is_file())
+            self.assertEqual(
+                hashlib.sha256(prior.read_bytes()).hexdigest(),
+                "19cf98081679cd4f4360b597e94b16b5bc03d66677b20deb2ddf7ca169ffe6ab",
+            )
+
+    def test_asinh_negative_flux_is_retained(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "object_id": [1237645943979639159],
+                "catalog_row": [0],
+                "z_spec": [0.5],
+                **{band: [24.937649 if band == "u" else 20.0] for band in "ugriz"},
+                **{f"{band}Err": [0.510682 if band == "u" else 0.1] for band in "ugriz"},
+            }
+        )
+        converted = required("sdss_asinh_to_flux")(frame)
+        self.assertAlmostEqual(converted.flux_u.iloc[0], -0.2981630610353027, places=12)
+        self.assertAlmostEqual(converted.fluxerr_u.iloc[0], 0.5155584458193894, places=12)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.fits"
+            ledger = required("write_core_inputs")(converted, path, "D")
+            self.assertTrue(ledger.eligible.all())
+            self.assertTrue((ledger.n_valid_bands == 5).all())
+            with fits.open(path, memmap=False) as saved:
+                self.assertLess(saved[1].data["FLUX_U"][0], 0)
+                self.assertGreater(saved[1].data["FLUXERR_U"][0], 0)
 
     def test_prefect_grid_and_three_split_predictions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -312,6 +354,7 @@ class TeddyHappyPhosphorosTests(unittest.TestCase):
             self.assertEqual(complete["galactic_correction"], "disabled_dereddened_inputs")
             self.assertEqual(complete["grid"]["n_rows"], 1534)
             self.assertEqual(complete["grid"]["dust_laws_from_config"], LAWS)
+            self.assertEqual(complete["priors"], {"volume": 0.3, "luminosity": 1.0, "nz": False})
             self.assertTrue(complete["grid"]["export_label_truncated"])
             self.assertEqual(json.loads((out / "audit.json").read_text())["status"], "PASS")
             for split in "BCD":

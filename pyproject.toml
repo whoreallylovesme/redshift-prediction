@@ -56,6 +56,7 @@ include = ["lib*", "photoz*", "runtime*", "tools*", "models*"]
 [tool.setuptools.package-data]
 "lib.report" = ["view.html"]
 "models" = ["*/*/*", "*/*/*/*"]
+"photoz" = ["methods/*.dat"]
 
 [tool.ruff]
 target-version = "py313"

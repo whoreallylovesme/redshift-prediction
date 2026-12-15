@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import tarfile
 import time
@@ -40,6 +41,11 @@ YOUNG_SEDS = (
     "Sdm_A_0",
 ) + tuple(f"SB{index}_A_0" for index in range(12))
 DUST_LAWS = ("SMC_Prevot", "SB_Calzetti", "SB_Calzetti_mod")
+AB_ZERO_UJY = {"u": 3767.04e6, "g": 3631e6, "r": 3631e6, "i": 3631e6, "z": 3564.51e6}
+SOFTENING = {"u": 1.4e-10, "g": 0.9e-10, "r": 1.2e-10, "i": 1.8e-10, "z": 7.4e-10}
+DEFAULT_PRIOR_FILE = Path(__file__).with_name("Mr_flat_minus24_to0.dat")
+PRIOR_SHA256 = "19cf98081679cd4f4360b597e94b16b5bc03d66677b20deb2ddf7ca169ffe6ab"
+PHOSPHOROS_PRIORS = {"volume": 0.3, "luminosity": 1.0, "nz": False}
 PREDICTION_COLUMNS = [
     "object_id",
     "catalog_row",
@@ -95,20 +101,20 @@ def read_template_catalog(path: Path) -> pd.DataFrame:
     return frame
 
 
-def magnitudes_to_flux(frame: pd.DataFrame) -> pd.DataFrame:
+def sdss_asinh_to_flux(frame: pd.DataFrame) -> pd.DataFrame:
     output = frame.copy()
+    a = np.log(10.0) / 2.5
     for band in BANDS:
         magnitude = frame[band].to_numpy(dtype=np.float64)
         error = frame[f"{band}Err"].to_numpy(dtype=np.float64)
-        with np.errstate(over="ignore", invalid="ignore"):
-            flux = 3631e6 * np.power(10.0, -0.4 * magnitude)
-            flux_error = flux * (np.log(10.0) / 2.5) * error
+        b, f0 = SOFTENING[band], AB_ZERO_UJY[band]
+        flux = 2 * b * f0 * np.sinh(-a * magnitude - np.log(b))
+        flux_error = a * error * np.sqrt(flux**2 + (2 * b * f0) ** 2)
         valid = (
             np.isfinite(magnitude)
             & np.isfinite(error)
             & (error > 0)
             & np.isfinite(flux)
-            & (flux > 0)
             & np.isfinite(flux_error)
             & (flux_error > 0)
         )
@@ -196,6 +202,22 @@ def stage_assets(
     return result
 
 
+def stage_prior(prior_file: Path, workspace: Path) -> str:
+    if sha256_file(prior_file) != PRIOR_SHA256:
+        raise ValueError("Luminosity prior SHA-256 mismatch")
+    destination = (
+        workspace
+        / "AuxiliaryData"
+        / "LuminosityFunctionCurves"
+        / "PublicQ1"
+        / prior_file.name
+    )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with prior_file.open("rb") as source, destination.open("xb") as stream:
+        shutil.copyfileobj(source, stream)
+    return sha256_file(destination)
+
+
 def z_config(group: str, axis: Sequence[float]) -> list[str]:
     values = np.asarray(axis, dtype=np.float64)
     if values.ndim != 1 or len(values) < 2 or not np.isfinite(values).all():
@@ -273,8 +295,21 @@ def redshift_config(workspace: Path, threads: int = 2) -> str:
             "create-output-pdf=Z",
             "enable-error-adjustment=NO",
             "enable-photometric-correction=NO",
-            "volume-prior=NO",
-            "luminosity-prior=NO",
+            "volume-prior=YES",
+            "volume-prior-effectiveness=0.3",
+            "luminosity-prior=YES",
+            "luminosity-prior-effectiveness=1",
+            "luminosity-prior-per-mpc3=NO",
+            "luminosity-function-expressed-in-magnitude=YES",
+            "luminosity-function-sed-group-1=All",
+            "luminosity-function-min-z-1=0",
+            "luminosity-function-max-z-1=6.01",
+            "luminosity-function-curve-1=PublicQ1/Mr_flat_minus24_to0",
+            "luminosity-sed-group-All="
+            + ",".join(f"COSMOS/{name}" for name in (*EARLY_SEDS, *YOUNG_SEDS)),
+            "Nz-prior=NO",
+            "create-output-best-model=YES",
+            "output-pdf-normalized=YES",
             "output-catalog-format=FITS",
             "scale-factor-marginalization-enabled=NO",
             "",
@@ -374,6 +409,7 @@ def prepare_grid(
     expected_aux_sha: str = AUX_SHA256,
     z_axis: Sequence[float] = DEFAULT_Z_AXIS,
     threads: int = 2,
+    prior_file: Path | None = None,
 ) -> Path:
     threads = _thread_count(threads)
     aux_archive, workspace, executable_dir = (
@@ -382,6 +418,7 @@ def prepare_grid(
         Path(executable_dir),
     )
     assets = stage_assets(aux_archive, workspace, expected_aux_sha=expected_aux_sha)
+    prior_sha256 = stage_prior(prior_file or DEFAULT_PRIOR_FILE, workspace)
     products = workspace / "IntermediateProducts" / CATALOG_TYPE
     products.mkdir(parents=True)
     mapping = (
@@ -442,6 +479,8 @@ def prepare_grid(
             "filter_mapping_sha256": sha256_file(products / "filter_mapping.txt"),
             "aux_archive_sha256": expected_aux_sha,
             "assets_sha256": assets,
+            "prior_file_sha256": prior_sha256,
+            "priors": dict(PHOSPHOROS_PRIORS),
             "binaries_sha256": {
                 name: sha256_file(executable_dir / name)
                 for name in ("PhosphorosComputeModelGrid", "PhzModelGrid2Fits")
@@ -500,7 +539,7 @@ def prepare_dataset(
         if max_rows is not None:
             frame = frame.iloc[:max_rows].copy()
         catalog = out_dir / "inputs" / f"{split}.fits"
-        ledger = write_core_inputs(magnitudes_to_flux(frame), catalog, split)
+        ledger = write_core_inputs(sdss_asinh_to_flux(frame), catalog, split)
         if not ledger.eligible.any():
             raise ValueError(f"No eligible photometry in {dataset}/{split}")
         ledger.to_parquet(out_dir / f"{split}_ledger.parquet", index=False)
@@ -565,11 +604,13 @@ def prepare_dataset(
             "status": "COMPLETE",
             "dataset": dataset,
             "galactic_correction": "disabled_dereddened_inputs",
-            "photometry": "SDSS dereddened modelMag and modelMagErr to AB uJy",
-            "flux_error_rule": "F * ln(10) / 2.5 * magnitude_error",
+            "photometry": "SDSS dereddened asinh modelMag/modelMagErr to signed AB uJy",
+            "flux_error_rule": "sigma_F = (ln(10)/2.5) * sigma_m * sqrt(F^2 + (2*b*F0)^2)",
+            "ab_zero_ujy": AB_ZERO_UJY,
+            "softening": SOFTENING,
             "grid": grid_receipt,
             "grid_receipt_sha256": sha256_file(workspace / "grid_receipt.json"),
-            "optional_priors": False,
+            "priors": dict(PHOSPHOROS_PRIORS),
             "threads": threads,
             "source_sha256": sha256_file(Path(__file__)),
             "artifacts": artifacts,
@@ -588,6 +629,8 @@ def audit_dataset(data_root: Path, dataset: str, out_dir: Path, workspace: Path)
         raise ValueError("Incomplete Phosphoros run or dataset mismatch")
     if complete["galactic_correction"] != "disabled_dereddened_inputs":
         raise ValueError("Unexpected Galactic-correction policy")
+    if complete["priors"] != PHOSPHOROS_PRIORS:
+        raise ValueError("Phosphoros prior policy differs from the frozen recipe")
     if complete["source_sha256"] != sha256_file(Path(__file__)):
         raise ValueError("Phosphoros source differs from the executed snapshot")
     if complete["grid_receipt_sha256"] != sha256_file(workspace / "grid_receipt.json"):

@@ -1,4 +1,4 @@
-name: Teddy/Happy Phosphoros public SDSS reconstruction
+name: Teddy/Happy Phosphoros COIN asinh and public priors
 output: ${oc.env:ASTRO_EXPERIMENT_ROOT,runs/teddy_happy_phosphoros}/pipeline
 task: photoz.report:PHOTOZ
 cache: false
@@ -12,6 +12,7 @@ preparation:
       workspace: ${oc.env:ASTRO_EXPERIMENT_ROOT,runs/teddy_happy_phosphoros}/workspace
       executable_dir: ${oc.env:PHOSPHOROS_EXECUTABLE_DIR,external/phosphoros/env/bin}
       threads: ${oc.env:PHOSPHOROS_THREADS,2}
+      prior_file: null
     inputs:
       - ${preparation.grid.params.aux_archive}
     outputs:

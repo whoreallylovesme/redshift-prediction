@@ -1,0 +1,4 @@
+# Absolute AB magnitude in the normalization filter: flat inside [-24,0].
+# Official LINEAR interpolation is zero outside its supplied domain.
+-24 1
+0 1
