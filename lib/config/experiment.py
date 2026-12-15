@@ -9,7 +9,9 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PositiveInt,
     ValidationInfo,
+    field_validator,
     model_validator,
     with_config,
 )
@@ -156,6 +158,18 @@ class External(ModelMethod):
     report_from_predictor: bool = False
     resource: Literal["cpu", "accelerator"] = "cpu"
     options: dict[str, Any] = Field(default_factory=dict)
+    required_artifacts: list[str] = Field(default_factory=list)
+
+    @field_validator("required_artifacts")
+    @classmethod
+    def safe_required_artifacts(cls, values: list[str]) -> list[str]:
+        paths = [Path(value) for value in values]
+        if len(set(values)) != len(values) or any(
+            not value or path.is_absolute() or path == Path() or ".." in path.parts
+            for value, path in zip(values, paths, strict=True)
+        ):
+            raise ValueError("Required artifacts need unique relative safe paths")
+        return values
 
 
 class ImageSplit(Config):
@@ -183,6 +197,19 @@ class PreparationStep(Config):
     cache: bool = True
 
 
+class RequiredPair(Config):
+    a: Identifier
+    b: Identifier
+    split: Identifier
+    counts: dict[str, PositiveInt] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def distinct_methods(self) -> Self:
+        if self.a == self.b:
+            raise ValueError("Required pair methods must differ")
+        return self
+
+
 class Experiment(Config):
     name: str
     output: Path
@@ -195,6 +222,7 @@ class Experiment(Config):
     threads_per_method: int = Field(default=1, ge=1)
     cache: bool = True
     tracking_uri: str | None = None
+    required_pairs: list[RequiredPair] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def preparation_graph(self) -> Self:
@@ -222,6 +250,9 @@ class Experiment(Config):
 
     @model_validator(mode="after")
     def methods_and_data(self, info: ValidationInfo) -> Self:
+        for required in self.required_pairs:
+            if required.a not in self.methods or required.b not in self.methods:
+                raise ValueError("Required pair methods must be configured")
         if info.context and info.context.get("check"):
             from lib.report.task import metric_suite
 

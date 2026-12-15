@@ -1,0 +1,83 @@
+name: Euclid image-only ViT matched P_final
+output: experiments/euclid_q1_vit_image_only_2026_12_14
+task: photoz.report:PHOTOZ
+workers: 1
+threads_per_method: 4
+cache: false
+bootstrap_replicates: 2000
+required_pairs:
+  - a: vit_image_only
+    b: p_final
+    split: matched
+    counts:
+      "split = FS": 1071
+      "split = N": 43832
+
+methods:
+  vit_image_only:
+    kind: external
+    model: photoz.training.vit_image_only:run_method
+    resource: accelerator
+    required_artifacts:
+      - training_complete.json
+      - prediction_complete.json
+      - predictions.npz
+      - provenance.json
+      - ViTImageRandom_20261025_state.pt
+      - ViTImageRandom_20261025_history.json
+      - ViTImageRandom_20261025_meta.json
+      - ViTImageRandom_20261026_state.pt
+      - ViTImageRandom_20261026_history.json
+      - ViTImageRandom_20261026_meta.json
+      - ViTImageRandom_20261027_state.pt
+      - ViTImageRandom_20261027_history.json
+      - ViTImageRandom_20261027_meta.json
+      - ViTImageRandom_20261028_state.pt
+      - ViTImageRandom_20261028_history.json
+      - ViTImageRandom_20261028_meta.json
+      - ViTImageRandom_20261029_state.pt
+      - ViTImageRandom_20261029_history.json
+      - ViTImageRandom_20261029_meta.json
+      - ViTImageRandom_20261030_state.pt
+      - ViTImageRandom_20261030_history.json
+      - ViTImageRandom_20261030_meta.json
+    params:
+      release_root: datasets/euclid_q1/processed_5m_v1
+      historical_split: experiments/euclid_q1_clip_v2_2026_11/logs/final/zval_split.npz
+      evaluation_roster: experiments/euclid_q1_weekly_refresh_2026_12_08/percentile_only_v1/joined_predictions.parquet
+      tag: ViTImageRandom
+      seeds: [20261025, 20261026, 20261027, 20261028, 20261029, 20261030]
+      epochs: 40
+      batch_size: 128
+      lr: 0.0003
+      weight_decay: 0.0001
+      warmup_epochs: 5
+      gradient_clip: 5.0
+      z_reweight: 0.5
+      eval_every: 5
+      device: cuda
+      num_threads: 4
+      memory_fraction: 0.2
+    split: matched
+    report:
+      id_column: object_id
+      prediction_column: y_pred
+      truth_column: z
+      reference: experiments/euclid_q1_weekly_refresh_2026_12_08/percentile_only_v1/joined_predictions.parquet
+      reference_id_column: object_id
+      reference_truth_column: z
+      group_column: tile
+      slices: [split]
+      role: development
+
+  p_final:
+    kind: saved
+    predictions: experiments/euclid_q1_weekly_refresh_2026_12_08/percentile_only_v1/joined_predictions.parquet
+    split: matched
+    report:
+      id_column: object_id
+      prediction_column: p_final
+      truth_column: z
+      group_column: tile
+      slices: [split]
+      role: development

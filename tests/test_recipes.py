@@ -72,6 +72,8 @@ class RecipesTest(TestCase):
                 "teddy_happy_tabpfn",
                 "teddy_happy_phosphoros",
                 "teddy_happy_aggregate",
+                "euclid_vit_architecture",
+                "euclid_vit_image_only",
             },
         )
         for path in flows:
