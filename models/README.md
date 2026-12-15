@@ -115,3 +115,4 @@ with model_file("euclid_q1/fs_honest_classifier", "v1", "calibrator") as path:
 
 - `euclid_q1/fs_honest_classifier/v1` — канонический versioned release с общим loader.
 - `euclid_q1/p_final` — ансамбль из шести PyTorch-моделей; загрузка, манифест и проверка целостности описаны в его [README](euclid_q1/p_final/README.md).
+- `euclid_q1/vit_depth4/v1` — шесть image-only ViT-4 с canonical manifest и image normalizer; [model card](euclid_q1/vit_depth4/v1/README.md).

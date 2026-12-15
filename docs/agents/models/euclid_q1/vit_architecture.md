@@ -59,3 +59,7 @@ uv run python -m runtime.pipeline \
 ## Trainer API
 
 Recipe задаёт `architecture` и `depth` при неизменном entry point `photoz.training.vit_image_only:run_method`. Generic `--check` проверяет flow schema и import entry point, но не выполняет обучение и не заменяет trainer schema validation и synthetic tests.
+
+## Готовые веса
+
+Ансамбль шести ViT-4 опубликован в [models/euclid_q1/vit_depth4/v1](../../../../models/euclid_q1/vit_depth4/v1/README.md). Release содержит state dict каждого seed, image normalizer и manifest с SHA-256.
