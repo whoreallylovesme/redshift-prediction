@@ -23,7 +23,10 @@ class TeddyImageAuditTests(TeddyHappyTestCase):
         assert result["outlier_n"] == 2
         self.assertApprox(result["outlier_pct"], 200 / 3)
 
-    def test_audit_replays_all_twelve_rows_and_common_ids(self) -> None:
+    def test_active_models_are_vit_and_capsnet(self) -> None:
+        self.assertEqual(MODEL_NAMES, ("vit_tiny", "capsnet6ch"))
+
+    def test_audit_replays_all_six_rows_and_common_ids(self) -> None:
         output_root = self.tmp_path / "outputs"
         data_root = self.tmp_path / "data"
         data_root.mkdir()
@@ -93,10 +96,10 @@ class TeddyImageAuditTests(TeddyHappyTestCase):
         report = audit_outputs(output_root, data_root, audit_dir)
 
         assert report["status"] == "PASS"
-        assert report["per_model_rows"] == 12
-        assert report["common_rows"] == 12
+        assert report["per_model_rows"] == 6
+        assert report["common_rows"] == 6
         assert report["max_full_precision_vs_runner_abs_error"] > 0
-        assert len(pd.read_csv(audit_dir / "per_model_metrics.csv")) == 12
+        assert len(pd.read_csv(audit_dir / "per_model_metrics.csv")) == 6
         common = pd.read_csv(audit_dir / "common_metrics.csv")
-        assert len(common) == 12
+        assert len(common) == 6
         assert set(common["n"]) == {5}

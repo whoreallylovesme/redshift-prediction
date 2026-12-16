@@ -98,6 +98,17 @@ class TeddyHappyAggregateTests(TeddyHappyTestCase):
         self.assertApprox(result["delta_crps"], -0.1)
         assert result["draws"] == 40
 
+    def test_model_panel_contains_only_benchmark_models(self) -> None:
+        expected = (
+            aggregate.TABULAR_MODELS
+            + ("vit_tiny", "capsnet_6ch")
+            + ("tabpfn", "phosphoros")
+            + aggregate.CLIP_MODELS
+        )
+        self.assertEqual(aggregate.MODELS, expected)
+        self.assertEqual(aggregate.IMAGE_MODELS, ("vit_tiny", "capsnet_6ch"))
+        self.assertEqual(set(aggregate.LABELS), set(expected))
+
     def test_end_to_end_common_id_aggregation(self) -> None:
         for dataset in ("happy", "teddy"):
             with self.subTest(dataset=dataset):
@@ -110,8 +121,8 @@ class TeddyHappyAggregateTests(TeddyHappyTestCase):
                 per_model = pd.read_csv(output / "per_model_metrics.csv")
                 paired = pd.read_csv(output / "clip_paired_bootstrap.csv")
                 assert result["status"] == "PASS"
-                assert len(common) == 45
-                assert len(per_model) == 45
+                assert len(common) == 39
+                assert len(per_model) == 39
                 assert len(paired) == 6
                 assert set(common.n) == {32}
                 assert set(per_model[per_model.model.isin(aggregate.TABULAR_MODELS)].n) == {33}
@@ -139,7 +150,7 @@ class TeddyHappyAggregateTests(TeddyHappyTestCase):
             result = run_config(load_flow(Path("examples/configs/teddy_happy_aggregate.yaml")))
         output = self.tmp_path / "result" / "aggregated" / "teddy"
         audit = json.loads((output / "audit.json").read_text())
-        self.assertEqual(audit["common_rows"], 45)
+        self.assertEqual(audit["common_rows"], 39)
         self.assertEqual(audit["bootstrap_draws"], 20)
         self.assertEqual(audit["reference_discrepancies"], 1)
         derived = pd.read_parquet(output / "phosphoros_B_predictions.parquet")

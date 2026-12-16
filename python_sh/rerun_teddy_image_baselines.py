@@ -17,18 +17,16 @@ import timm
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import torchvision
 import yaml
 from sklearn.model_selection import train_test_split
 from torch.optim import Adam, AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR, ExponentialLR
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
-from torchvision.models import EfficientNet_B0_Weights, efficientnet_b0
 
 from lib.models.nn.capsnet import CapsNet, margin_loss
 from photoz.targets import logistic_to_z, z_to_logistic
 
-MODEL_NAMES = ("convnext_tiny", "efficientnet_b0", "vit_tiny", "capsnet6ch")
+MODEL_NAMES = ("vit_tiny", "capsnet6ch")
 
 
 def sha256_file(path: Path) -> str:
@@ -133,17 +131,6 @@ def compute_normalizer(
 
 
 def build_model(architecture: str, in_channels: int, pretrained: bool = True) -> nn.Module:
-    if architecture == "convnext_tiny":
-        return cast(
-            nn.Module,
-            timm.create_model(
-                "convnext_tiny",
-                pretrained=pretrained,
-                in_chans=in_channels,
-                num_classes=1,
-                drop_rate=0.2,
-            ),
-        )
     if architecture == "vit_tiny":
         return cast(
             nn.Module,
@@ -154,25 +141,6 @@ def build_model(architecture: str, in_channels: int, pretrained: bool = True) ->
                 num_classes=1,
             ),
         )
-    if architecture == "efficientnet_b0":
-        weights = EfficientNet_B0_Weights.DEFAULT if pretrained else None
-        model = efficientnet_b0(weights=weights)
-        old_conv = model.features[0][0]
-        new_conv = nn.Conv2d(in_channels, 32, kernel_size=3, stride=2, padding=1, bias=False)
-        with torch.no_grad():
-            new_conv.weight[:, :3] = old_conv.weight
-            for channel in range(3, in_channels):
-                new_conv.weight[:, channel] = old_conv.weight.mean(dim=1)
-        model.features[0][0] = new_conv
-        in_features = model.classifier[1].in_features
-        model.classifier = nn.Sequential(
-            nn.Dropout(0.2),
-            nn.Linear(in_features, 256),
-            nn.ReLU(),
-            nn.Dropout(0.3),
-            nn.Linear(256, 1),
-        )
-        return cast(nn.Module, model)
     raise ValueError(f"Unknown generic architecture: {architecture}")
 
 
@@ -335,22 +303,18 @@ def morphology_labels(metadata: pd.DataFrame, gz1_path: Path) -> npt.NDArray[np.
     )
 
 
-def freeze_head(model: nn.Module, architecture: str) -> None:
-    prefix = "classifier" if architecture == "efficientnet_b0" else "head"
+def freeze_head(model: nn.Module) -> None:
     for name, parameter in model.named_parameters():
-        parameter.requires_grad = name.startswith(prefix)
+        parameter.requires_grad = name.startswith("head")
 
 
-def generic_optimizer(
-    model: nn.Module, architecture: str, lr: float, weight_decay: float, unfrozen: bool
-) -> AdamW:
-    prefix = "classifier" if architecture == "efficientnet_b0" else "head"
+def generic_optimizer(model: nn.Module, lr: float, weight_decay: float, unfrozen: bool) -> AdamW:
     if not unfrozen:
         parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
         return AdamW(parameters, lr=lr, weight_decay=weight_decay)
-    head = [parameter for name, parameter in model.named_parameters() if name.startswith(prefix)]
+    head = [parameter for name, parameter in model.named_parameters() if name.startswith("head")]
     rest = [
-        parameter for name, parameter in model.named_parameters() if not name.startswith(prefix)
+        parameter for name, parameter in model.named_parameters() if not name.startswith("head")
     ]
     return AdamW(
         [{"params": head, "lr": lr}, {"params": rest, "lr": lr / 10}],
@@ -453,7 +417,7 @@ def run_generic(config: dict[str, Any], config_path: Path, run_dir: Path, resume
         train=False,
     )
     model = build_model(architecture, int(config["in_channels"]), pretrained=not resume).to(device)
-    freeze_head(model, architecture)
+    freeze_head(model)
     epochs = int(config["epochs"])
     freeze_epochs = int(config["freeze_epochs"])
     lr = float(config["lr"])
@@ -461,7 +425,7 @@ def run_generic(config: dict[str, Any], config_path: Path, run_dir: Path, resume
     start_epoch = 0
     best_nmad = float("inf")
     best_epoch = -1
-    optimizer = generic_optimizer(model, architecture, lr, weight_decay, unfrozen=False)
+    optimizer = generic_optimizer(model, lr, weight_decay, unfrozen=False)
     scheduler = CosineAnnealingLR(optimizer, T_max=epochs)
     if resume:
         checkpoint = torch.load(resume_path, map_location="cpu", weights_only=True)
@@ -469,7 +433,7 @@ def run_generic(config: dict[str, Any], config_path: Path, run_dir: Path, resume
         if start_epoch >= freeze_epochs:
             for parameter in model.parameters():
                 parameter.requires_grad = True
-            optimizer = generic_optimizer(model, architecture, lr, weight_decay, unfrozen=True)
+            optimizer = generic_optimizer(model, lr, weight_decay, unfrozen=True)
             scheduler = CosineAnnealingLR(optimizer, T_max=epochs - freeze_epochs)
         model.load_state_dict(checkpoint["model"])
         optimizer.load_state_dict(checkpoint["optimizer"])
@@ -481,7 +445,7 @@ def run_generic(config: dict[str, Any], config_path: Path, run_dir: Path, resume
         if epoch == freeze_epochs:
             for parameter in model.parameters():
                 parameter.requires_grad = True
-            optimizer = generic_optimizer(model, architecture, lr, weight_decay, unfrozen=True)
+            optimizer = generic_optimizer(model, lr, weight_decay, unfrozen=True)
             scheduler = CosineAnnealingLR(optimizer, T_max=epochs - freeze_epochs)
         model.train()
         train_loss = 0.0
@@ -868,7 +832,6 @@ def predict_splits(
         "config_sha256": sha256_file(run_dir / "config.yaml"),
         "data_manifest_sha256": sha256_file(Path(config["data_root"]) / "manifest.json"),
         "torch": torch.__version__,
-        "torchvision": torchvision.__version__,
         "timm": timm.__version__,
     }
     atomic_json(run_dir / "source_manifest.json", provenance)

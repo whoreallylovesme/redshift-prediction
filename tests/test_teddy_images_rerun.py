@@ -13,6 +13,7 @@ from teddy_happy_testcase import TeddyHappyTestCase
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from python_sh.rerun_teddy_image_baselines import (
+    MODEL_NAMES,
     build_model,
     compute_normalizer,
     make_split_indices,
@@ -161,17 +162,22 @@ class TeddyImageRerunTests(TeddyHappyTestCase):
         np.testing.assert_array_equal(quantile["q99"], np.ones(6))
         self.assertApprox(quantile["target_scale"], 0.05)
 
-    def test_generic_models_build_fresh_four_channel_regressors(self) -> None:
-        cases = (
-            ("convnext_tiny", "head"),
-            ("efficientnet_b0", "classifier"),
-            ("vit_tiny", "head"),
-        )
-        for architecture, head_prefix in cases:
+    def test_active_models_are_vit_and_capsnet(self) -> None:
+        self.assertEqual(MODEL_NAMES, ("vit_tiny", "capsnet6ch"))
+
+    def test_vit_builds_fresh_four_channel_regressor(self) -> None:
+        model = build_model("vit_tiny", in_channels=4, pretrained=False)
+
+        assert any(name.startswith("head") for name, _ in model.named_parameters())
+        assert sum(parameter.numel() for parameter in model.parameters()) > 1_000_000
+
+    def test_removed_generic_architectures_are_rejected(self) -> None:
+        for architecture in ("convnext_tiny", "efficientnet_b0"):
             with self.subTest(architecture=architecture):
-                model = build_model(architecture, in_channels=4, pretrained=False)
-                assert any(name.startswith(head_prefix) for name, _ in model.named_parameters())
-                assert sum(parameter.numel() for parameter in model.parameters()) > 1_000_000
+                with self.assertRaisesRegex(
+                    ValueError, expected_regex="Unknown generic architecture"
+                ):
+                    build_model(architecture, in_channels=4, pretrained=False)
 
     def test_legacy_shard_receipt_is_accepted_for_verified_resume(self) -> None:
         metadata = self.tmp_path / "metadata.parquet"

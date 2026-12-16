@@ -14,7 +14,7 @@ import pandas as pd
 
 SPLITS = ("B", "C", "D")
 TABULAR_MODELS = ("catboost", "rf", "mlp", "llr", "gam")
-IMAGE_MODELS = ("convnext_tiny", "efficientnet_b0", "vit_tiny", "capsnet_6ch")
+IMAGE_MODELS = ("vit_tiny", "capsnet_6ch")
 CLIP_MODELS = ("r_random", "r_clip", "c_random", "c_clip_random")
 MODELS = TABULAR_MODELS + IMAGE_MODELS + ("tabpfn", "phosphoros") + CLIP_MODELS
 LABELS = {
@@ -23,8 +23,6 @@ LABELS = {
     "mlp": "MLP",
     "llr": "LLR",
     "gam": "GAM",
-    "convnext_tiny": "ConvNeXt-Tiny",
-    "efficientnet_b0": "EfficientNet-B0",
     "vit_tiny": "ViT-Tiny",
     "capsnet_6ch": "CapsNet-6ch",
     "tabpfn": "TabPFN",
