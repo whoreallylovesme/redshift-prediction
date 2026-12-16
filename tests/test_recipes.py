@@ -68,6 +68,7 @@ class RecipesTest(TestCase):
                 "euclid",
                 "euclid_nnpz",
                 "euclid_clip_p_final_no_stars",
+                "euclid_clip_p_final_no_stars_z15",
                 "euclid_object_classifier",
                 "euclid_object_classifier_train",
                 "euclid_vit_architecture",

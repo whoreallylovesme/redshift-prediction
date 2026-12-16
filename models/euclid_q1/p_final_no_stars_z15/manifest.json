@@ -1,0 +1,103 @@
+{
+  "format_version": 1,
+  "name": "P_final_no_stars_z15",
+  "task": "Euclid Q1 photometric redshift without predicted STAR and labels with z>1.5 in supervised train, zval and evaluation panels",
+  "weights_format": "PyTorch state_dict per member",
+  "architecture": "photoz.models.nn.euclid_clip.BinNet(ITNetwork())",
+  "loader": "photoz.training.euclid_clip_finetune.load_finetuned",
+  "recipe": "examples/configs/euclid_clip_p_final_no_stars_z15.yaml",
+  "parameters_per_member": 3470473,
+  "state_keys_per_member": 104,
+  "input": {
+    "image": [12, 64, 64],
+    "table_values": [14, 2],
+    "table_descriptor": [14, 18],
+    "redshift_bins": 200,
+    "redshift_space": "log1p(z), equal bins from 0 to log(7)"
+  },
+  "ensemble": {
+    "members": 6,
+    "aggregation": "arithmetic mean of member z predictions"
+  },
+  "training": {
+    "pretrain_rows": 1181164,
+    "finetune_rows": 19959,
+    "zval_rows": 922,
+    "epochs": 40,
+    "checkpoint": "last epoch"
+  },
+  "selection": {
+    "base_selection_sha256": "75b74056faf0eb8feb48e23b1a4de555b6f576530e79ebd81dcc630eba27d132",
+    "classifier": "euclid_q1/fs_honest_classifier/v1",
+    "star_policy": "calibrated argmax; remove STAR, retain GALAXY and QSO",
+    "zmax": 1.5,
+    "zmax_policy": "remove finite z > 1.5; retain z == 1.5 and NaN/missing labels",
+    "sha256": "bef57d10ea2247f8223d8e3a5a3e1a2f9d0f230bcc3de5f4050dec447e9813e2",
+    "train_ids_sha256": "4efcf0f87edcd727d11e28812c301bd21e1e9babe4cae333a2312b0c1cf0bfbd",
+    "zval_ids_sha256": "d8be682b89f8f992bd47606cb330d01ae0b294924a0a6297ab20cd178f326d13"
+  },
+  "development_zval": {
+    "n": 922,
+    "status": "historical development validation minus predicted STAR and z>1.5, not a blind test"
+  },
+  "provenance": {
+    "source_commit": "a05dc66eea247b247c5977d66da38a33cb9ff32b",
+    "run": "runs/euclid_clip_p_final_no_stars_z15",
+    "pretrain_20261025_sha256": "51ba49f8f8ebe27a3c4a86a7651976932930ad9e428e97c7cd3ea166f0583f62",
+    "pretrain_20261026_sha256": "80d714d0087cca17f4548d138f890af7032deb55df794d35598ead91cc4fefc7"
+  },
+  "upstream_dataset": "https://huggingface.co/datasets/whoreallylovesme/euclid-q1-photoz-1m",
+  "preprocessing": {
+    "normalizers": {
+      "file": "normalizers.json",
+      "bytes": 1565,
+      "sha256": "c951e1699d889c028f746d324552d9e7bacef5b0aaccc35e0398232415432f6c"
+    },
+    "table_descriptor": {
+      "file": "table_descriptor.npy",
+      "shape": [14, 18],
+      "dtype": "float32",
+      "bytes": 1136,
+      "sha256": "0fa64e08eba19f84a8912d9e7f3b2824bd701d1fee10929a9a92ae0e13f5bab5"
+    }
+  },
+  "total_weight_bytes": 83508810,
+  "members": [
+    {
+      "seed": 20261025,
+      "file": "P_final_no_stars_z15_20261025_state.pt",
+      "bytes": 13918135,
+      "sha256": "d7a954ca1f35a9fd3e6447adce36b4182f6c1bb62387ad3adbdcd2fd346ff4c3"
+    },
+    {
+      "seed": 20261026,
+      "file": "P_final_no_stars_z15_20261026_state.pt",
+      "bytes": 13918135,
+      "sha256": "161bcc3e64ff12b2d36a561e447330840bad809741d494aea63ce73fb1e73b28"
+    },
+    {
+      "seed": 20261027,
+      "file": "P_final_no_stars_z15_20261027_state.pt",
+      "bytes": 13918135,
+      "sha256": "01260cabe1183f8f0d0cb15d5e040a5483e4cb934362940a5fc33d0e923eb026"
+    },
+    {
+      "seed": 20261028,
+      "file": "P_final_no_stars_z15_20261028_state.pt",
+      "bytes": 13918135,
+      "sha256": "77ad76e093747c8b04b64b15afb3eab25b398c3229dbe84487ff8e7121db8fb5"
+    },
+    {
+      "seed": 20261029,
+      "file": "P_final_no_stars_z15_20261029_state.pt",
+      "bytes": 13918135,
+      "sha256": "fc3c9ea612862e6b528dc35dff9e5ac5c7a739ea56432f4c88f72a6b46742a4a"
+    },
+    {
+      "seed": 20261030,
+      "file": "P_final_no_stars_z15_20261030_state.pt",
+      "bytes": 13918135,
+      "sha256": "94bf16207656d413c127012670aa697cbbdb43b1143a38611fa73c3f0410a317"
+    }
+  ]
+}

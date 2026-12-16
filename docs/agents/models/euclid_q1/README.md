@@ -2,6 +2,7 @@
 
 Отдельный классификатор STAR/GALAXY/QSO и его versioned release описаны в [model card](fs_classifier.md). Frozen-релизы шести классических photo-z методов и ResNet только на изображениях находятся в [Euclid baselines](../../../../models/euclid_q1/euclid_baselines/v1/README.md) и [ResNet image-only](../../../../models/euclid_q1/resnet_image_only/v1/README.md). Протокол сопоставимого image-only baseline приведён в [ViT рядом с P_final](vit_image_only.md).
 Протокол эксперимента с удалением predicted STAR: [P_final_no_stars](no_stars.md).
+Вариант с дополнительным удалением разметки `z > 1.5`: [P_final_no_stars_z15](no_stars_z15.md).
 
 P_final объединяет шесть моделей, дообученных на F/S после CLIP-предобучения. Для переноса на
 поле N фотометрию F/S переводили в систему фильтров UNIONS. На N сравнивали ансамбль с

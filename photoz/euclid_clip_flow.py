@@ -24,6 +24,11 @@ def fit_euclid_stage(config: str) -> None:
 
         run_build(Path(config))
         return
+    if model == "euclid_zmax_selection":
+        from photoz.training.zmax_selection import run_build
+
+        run_build(Path(config))
+        return
     if model == "euclid_clip_pretrain":
         from photoz.training.euclid_clip_pretrain import run_train
     elif model == "euclid_clip":

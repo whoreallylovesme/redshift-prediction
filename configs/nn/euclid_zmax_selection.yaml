@@ -1,0 +1,27 @@
+model: euclid_zmax_selection
+
+base_selection: runs/euclid_clip_p_final_no_stars/selection/selection.npz
+expected_sha256: 75b74056faf0eb8feb48e23b1a4de555b6f576530e79ebd81dcc630eba27d132
+zmax: 1.5
+out_dir: runs/euclid_clip_p_final_no_stars_z15/selection
+
+packet: datasets/euclid_q1/packets/dataset.h5
+cdfs_labels: datasets/euclid_q1/labels/cdfs/cdfs_train.parquet
+ho_reference: datasets/euclid_q1/labels/reference_phz.parquet
+north_labels: datasets/euclid_q1/labels/labelled_n_table.parquet
+
+extra_sets:
+  d2:
+    labels: datasets/euclid_q1/labels/d2/d2_labels.parquet
+    column: z_desi
+  d3:
+    labels: datasets/euclid_q1/labels/d3/d3_labels.parquet
+    column: z_desi
+  d4:
+    labels: datasets/euclid_q1/labels/d4/d4_labels.parquet
+    column: z_desi
+  d5:
+    labels: datasets/euclid_q1/labels/d5/d5_labels.parquet
+    column: z_ext
+
+h6_labels: datasets/euclid_q1/hetdex/build/h6_labels.parquet
