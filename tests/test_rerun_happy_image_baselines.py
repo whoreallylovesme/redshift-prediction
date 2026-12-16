@@ -112,10 +112,17 @@ class HappyImageRerunTests(TeddyHappyTestCase):
             }
         )
 
-    def test_common_id_metrics_uses_strict_four_model_intersection(self) -> None:
+    def test_active_image_models_are_vit_and_capsnet(self) -> None:
+        assert rerun.MODEL_NAMES == ("vit_tiny", "capsnet_6ch")
+
+    def test_retired_image_model_configs_are_absent(self) -> None:
+        config_dir = Path(__file__).resolve().parents[1] / "configs" / "nn"
+
+        assert not (config_dir / "happy_convnext_rerun.yaml").exists()
+        assert not (config_dir / "happy_efficientnet_rerun.yaml").exists()
+
+    def test_common_id_metrics_uses_strict_two_model_intersection(self) -> None:
         predictions = {
-            "convnext_tiny": self.prediction_frame([1, 2, 3], [0.0, 0.2, 0.4]),
-            "efficientnet_b0": self.prediction_frame([1, 2, 4], [0.1, 0.2, 0.4]),
             "vit_tiny": self.prediction_frame([1, 2, 5], [0.0, 0.1, 0.4]),
             "capsnet_6ch": self.prediction_frame([1, 2, 6], [0.0, 0.3, 0.4]),
         }
@@ -124,7 +131,7 @@ class HappyImageRerunTests(TeddyHappyTestCase):
 
         assert common.object_id.tolist() == [1, 2]
         assert common.catalog_row.tolist() == [0, 1]
-        assert len(metrics) == 4
+        assert len(metrics) == 2
         assert {row.model for row in metrics} == set(predictions)
         assert {row.n for row in metrics} == {2}
         caps = next(row for row in metrics if row.model == "capsnet_6ch")
@@ -266,7 +273,10 @@ class HappyImageRerunTests(TeddyHappyTestCase):
         overrides = rerun.parse_attempt_overrides(["vit_tiny=vit_tiny_native64"])
 
         assert overrides == {"vit_tiny": "vit_tiny_native64"}
-        with self.assertRaisesRegex(ValueError, expected_regex="unknown model"):
-            rerun.parse_attempt_overrides(["unknown=attempt"])
+        for model in ("convnext_tiny", "efficientnet_b0", "unknown"):
+            with self.subTest(model=model), self.assertRaisesRegex(
+                ValueError, expected_regex="unknown model"
+            ):
+                rerun.parse_attempt_overrides([f"{model}=attempt"])
         with self.assertRaisesRegex(ValueError, expected_regex="MODEL=PHASE"):
             rerun.parse_attempt_overrides(["vit_tiny"])

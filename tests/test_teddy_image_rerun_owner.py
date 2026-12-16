@@ -59,7 +59,7 @@ class TeddyImageOwnerTests(TeddyHappyTestCase):
     def test_owner_runs_children_sequentially_and_closes_receipts(self) -> None:
         runner = self.tmp_path / "fake_runner.py"
         _fake_runner(runner)
-        configs = [_config(self.tmp_path, model) for model in ("efficientnet_b0", "vit_tiny")]
+        configs = [_config(self.tmp_path, model) for model in ("vit_tiny", "capsnet6ch")]
 
         exit_code = run_owner(
             runner=runner,
@@ -72,13 +72,13 @@ class TeddyImageOwnerTests(TeddyHappyTestCase):
 
         assert exit_code == 0
         assert (self.tmp_path / "order.txt").read_text().splitlines() == [
-            "efficientnet_b0",
             "vit_tiny",
+            "capsnet6ch",
         ]
         terminal = json.loads((self.tmp_path / "receipts/test_v1_owner_terminal.json").read_text())
         assert terminal["status"] == "COMPLETE"
         assert terminal["exit_code"] == 0
-        for model in ("efficientnet_b0", "vit_tiny"):
+        for model in ("vit_tiny", "capsnet6ch"):
             receipt = json.loads(
                 (self.tmp_path / f"receipts/test_v1_{model}_child_terminal.json").read_text()
             )
@@ -90,9 +90,8 @@ class TeddyImageOwnerTests(TeddyHappyTestCase):
         runner = self.tmp_path / "fake_runner.py"
         _fake_runner(runner)
         configs = [
-            _config(self.tmp_path, "efficientnet_b0"),
-            _config(self.tmp_path, "vit_tiny", fail=True),
-            _config(self.tmp_path, "capsnet6ch"),
+            _config(self.tmp_path, "capsnet6ch", fail=True),
+            _config(self.tmp_path, "vit_tiny"),
         ]
 
         exit_code = run_owner(
@@ -105,16 +104,13 @@ class TeddyImageOwnerTests(TeddyHappyTestCase):
         )
 
         assert exit_code == 7
-        assert (self.tmp_path / "order.txt").read_text().splitlines() == [
-            "efficientnet_b0",
-            "vit_tiny",
-        ]
+        assert (self.tmp_path / "order.txt").read_text().splitlines() == ["capsnet6ch"]
         terminal = json.loads((self.tmp_path / "receipts/test_v2_owner_terminal.json").read_text())
         assert terminal["status"] == "FAILED"
         assert terminal["exit_code"] == 7
         failed = json.loads(
-            (self.tmp_path / "receipts/test_v2_vit_tiny_child_terminal.json").read_text()
+            (self.tmp_path / "receipts/test_v2_capsnet6ch_child_terminal.json").read_text()
         )
         assert failed["status"] == "FAILED"
         assert failed["exit_code"] == 7
-        assert not (self.tmp_path / "receipts/test_v2_capsnet6ch_child_terminal.json").exists()
+        assert not (self.tmp_path / "receipts/test_v2_vit_tiny_child_terminal.json").exists()

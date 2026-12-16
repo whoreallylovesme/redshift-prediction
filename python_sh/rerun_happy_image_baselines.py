@@ -24,7 +24,7 @@ import yaml
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
 
-MODEL_NAMES = ("convnext_tiny", "efficientnet_b0", "vit_tiny", "capsnet_6ch")
+MODEL_NAMES = ("vit_tiny", "capsnet_6ch")
 SPLIT_NAMES = ("B", "C", "D")
 DEFAULT_DATA_ROOT = Path("datasets/happy_orig")
 DEFAULT_OLD_CAPSNET_ROOT = Path("experiments/happy_capsnet_6ch_2026_12_10")
@@ -1168,7 +1168,7 @@ def audit(
     for split in SPLIT_NAMES:
         common, rows = common_id_metrics(predictions_by_split[split], split)
         if len(common) != EXPECTED_COHORTS[split]:
-            raise ValueError(f"Four-model common cohort differs from full {split}: {len(common)}")
+            raise ValueError(f"Two-model common cohort differs from full {split}: {len(common)}")
         common.to_parquet(output_dir / f"common_ids_{split}.parquet", index=False)
         common_rows.extend(rows)
 

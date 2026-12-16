@@ -12,7 +12,7 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
-MODEL_NAMES = ("convnext_tiny", "efficientnet_b0", "vit_tiny", "capsnet6ch")
+MODEL_NAMES = ("vit_tiny", "capsnet6ch")
 SPLITS = ("B", "C", "D")
 
 
