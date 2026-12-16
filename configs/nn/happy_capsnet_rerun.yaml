@@ -1,0 +1,33 @@
+model_type: capsnet_dey
+dataset: teddy
+images_dir: datasets/happy_orig/A_imgs
+catalog_path: datasets/happy_orig/happy_A
+gz1_parquet: datasets/happy_orig/happy_A_gz1.parquet
+out_dir: experiments/happy_images/capsnet_6ch/training
+in_channels: 6
+crop_size: 64
+image_scale: 10.0
+batch_size: 256
+lr: 0.0005
+decay_rate: 0.95
+lam_recon: 0.005
+lam_redshift: 1.0
+z_min: 0.0
+z_max: 1.5
+outlier_threshold: 0.15
+stage_a_epochs: 7
+stage_b_epochs: 30
+train_ratio: 0.85
+weighted_sampling: true
+num_workers: 4
+seed: 200
+device: cuda
+rerun:
+  gpu_physical_index: 3
+  expected_cohorts:
+    A: 39579
+    B: 39360
+    C: 22747
+    D: 47499
+  historical_source: runs/happy_capsnet_6ch_2026_12_10/config.yaml
+  normalizer: fixed historical image_scale=10, no data-derived channel statistics

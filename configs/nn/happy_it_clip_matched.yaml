@@ -1,0 +1,50 @@
+schema: TEDDY_HAPPY_IT_CLIP_MATCHED_V1
+dataset:
+  kind: happy_npz
+  root: datasets/happy_orig
+  input_image_side: 64
+  model_image_side: 64
+output_root: experiments/teddy_happy/clip/happy
+expected_a_rows: 39579
+expected_cohorts:
+  A_train: 33642
+  A_valid: 5937
+  B: 39360
+  C: 22747
+  D: 47499
+seed: 200
+train_fraction: 0.85
+ssl_epochs: 12
+ft_epochs: 40
+ssl_batch: 256
+ft_batch: 128
+lr: 0.0003
+weight_decay: 0.0001
+temperature: 0.1
+warmup_epochs: 5
+gradient_clip: 5.0
+z_reweight: 0.5
+z_max: 6.0
+n_bins: 200
+image_samples: 2000
+image_sample_seed: 42
+cpu_threads: 4
+gpu_memory_fraction: 0.35
+smoke_ssl_rows: 512
+smoke_train_rows: 1024
+smoke_valid_rows: 256
+smoke_bcd_rows: 64
+smoke_steps: 2
+arms:
+  r_random:
+    encoder: resnet6
+    ssl: false
+  r_clip:
+    encoder: resnet6
+    ssl: true
+  c_random:
+    encoder: dey_latent6
+    ssl: false
+  c_clip_random:
+    encoder: dey_latent6
+    ssl: true

@@ -56,7 +56,7 @@ def efficientnet_b0(image_channels: int = 3, pretrained: bool = True) -> Any:
     return model
 
 
-def vit_tiny(image_channels: int = 3, pretrained: bool = True) -> Any:
+def vit_tiny(image_channels: int = 3, pretrained: bool = True, image_size: int = 224) -> Any:
     import timm
 
     model = timm.create_model(
@@ -64,6 +64,7 @@ def vit_tiny(image_channels: int = 3, pretrained: bool = True) -> Any:
         pretrained=pretrained,
         in_chans=image_channels,
         num_classes=1,
+        img_size=image_size,
     )
 
     model.requires_grad_(False)
