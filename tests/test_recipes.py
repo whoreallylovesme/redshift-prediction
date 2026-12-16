@@ -70,6 +70,10 @@ class RecipesTest(TestCase):
                 "euclid_clip_p_final_no_stars",
                 "euclid_object_classifier",
                 "euclid_object_classifier_train",
+                "euclid_vit_architecture",
+                "euclid_vit_image_only",
+                "euclid_baselines",
+                "euclid_tabpfn",
             },
         )
         for path in flows:

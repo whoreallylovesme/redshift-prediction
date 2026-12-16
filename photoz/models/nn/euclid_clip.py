@@ -272,6 +272,37 @@ class BinNet(nn.Module):
         return logits
 
 
+class ImageOnlyBinNet(BinNet):
+    def __init__(self, it: ITNetwork) -> None:
+        nn.Module.__init__(self)
+        self.image_encoder = it.image_encoder
+        self.head = nn.Sequential(
+            nn.Linear(FEATURE_DIM + 1, 256),
+            nn.GELU(),
+            nn.Linear(256, 128),
+            nn.GELU(),
+            nn.Linear(128, NBIN),
+        )
+
+    def forward(
+        self,
+        *,
+        image: Tensor,
+        table_values: Tensor,
+        table_mask: Tensor,
+        table_descriptor: Tensor,
+        image_available: Tensor | None = None,
+        table_available: Tensor | None = None,
+    ) -> Tensor:
+        _ = table_values, table_mask, table_descriptor, table_available
+        encoded = self.image_encoder(image, image_available)
+        features = torch.cat(
+            (encoded.features, encoded.available[:, None].to(encoded.features.dtype)), dim=1
+        )
+        logits: Tensor = self.head(features)
+        return logits
+
+
 def soft_target(lz: NDArray[np.float64]) -> NDArray[np.float32]:
     x = np.clip((lz - CENTRES[0]) / (CENTRES[1] - CENTRES[0]), 0, NBIN - 1 - 1e-6)
     lo = np.floor(x).astype(int)

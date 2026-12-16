@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import h5py
 import lightning as L
@@ -21,6 +21,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from lib.dataloaders.batches import ShuffledRowBatches
 from lib.dataloaders.common import d4
+from lib.models.artifact_registry import validate_environment
 from lib.train.lightning import predict_batches, single_device_trainer
 from lib.utils.log import log_event
 from lib.utils.torch_utils import configure_torch
@@ -28,7 +29,14 @@ from lib.utils.utils import check, load_yaml_as, pick_device
 from photoz.data.euclid_packet import IT_ARGS, TABLE_SLOTS, Packet
 from photoz.data.star_selection import StarSelection, load_star_selection
 from photoz.metrics import bias, delta, nmad, outlier_fraction
-from photoz.models.nn.euclid_clip import BinNet, ITNetwork, bin_summary, soft_target
+from photoz.models.nn.euclid_clip import (
+    BinNet,
+    ImageOnlyBinNet,
+    ITNetwork,
+    bin_summary,
+    soft_target,
+)
+from photoz.models.nn.euclid_vit import ViTImageOnlyBinNet
 from photoz.training.clip_epochs import (
     ClipTrainingEpoch,
     OptimizerSchedule,
@@ -80,12 +88,15 @@ class InferenceConfig(BaseModel):
     out_dir: Path
     seeds: list[int] = Field(default_factory=list)
     state_dir: Path | None = None
+    architecture: Literal["p_final", "resnet_image_only", "vit_image_only"] = "p_final"
+    model_id: str | None = None
+    release: str | None = None
 
 
 class EuclidClipConfig(BaseModel):
     seed: int
     tag: str = "P_final"
-    clip_state: Path
+    clip_state: Path | None = None
     out_dir: Path
     packet: Path
     packet_phz: Path | None = None
@@ -568,10 +579,24 @@ def build_model(clip_state: Path, seed: int, device: torch.device) -> BinNet:
     return BinNet(it).to(device)
 
 
-def load_finetuned(path: Path, device: torch.device) -> BinNet:
-    model = BinNet(ITNetwork())
+def load_finetuned(
+    path: Path,
+    device: torch.device,
+    *,
+    architecture: Literal["p_final", "resnet_image_only", "vit_image_only"] = "p_final",
+    environment: Mapping[str, Any] | None = None,
+) -> BinNet:
+    if environment is not None:
+        validate_environment(environment)
+    model: BinNet
+    if architecture == "resnet_image_only":
+        model = ImageOnlyBinNet(ITNetwork())
+    elif architecture == "vit_image_only":
+        model = ViTImageOnlyBinNet()
+    else:
+        model = BinNet(ITNetwork())
     model.load_state_dict(torch.load(path, map_location=device, weights_only=True), strict=True)
-    return model.to(device)
+    return model.to(device).eval()
 
 
 class BinnedFineTuning(ClipTrainingEpoch):
@@ -696,6 +721,8 @@ def run_train(config_path: Path) -> None:
         deep=counts,
         total=int(len(z)),
     )
+    if cfg.clip_state is None:
+        raise ValueError("clip_state is required for fine-tuning")
     model = build_model(cfg.clip_state, cfg.seed, device)
     descriptor = torch.as_tensor(packet.descriptor).to(device)
     history = fine_tune(model, train, z, zval, z_val, descriptor, cfg, device)
