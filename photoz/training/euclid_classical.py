@@ -27,6 +27,7 @@ from lib.train.lightning import fit_best, predict_batches
 from lib.utils.log import get_logger
 from lib.utils.utils import check, load_yaml_as
 from photoz.data.euclid_packet import select_rows
+from photoz.data.star_selection import StarSelection, load_star_selection
 from photoz.metrics import photoz_stats
 
 logger = get_logger()
@@ -103,6 +104,7 @@ class EuclidClassicalConfig(BaseModel):
     split_meta: Path
     predict_sets: dict[str, Path]
     threads: int = 8
+    star_selection: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -113,6 +115,26 @@ class TrainingRows:
     sets: dict[str, tuple[NDArray[np.int64], Floats]]
     rows: dict[str, dict[str, int] | int]
     valid_z: Floats
+    star_selection: dict[str, Any] | None = None
+
+
+def selected_rows(
+    selection: StarSelection | None,
+    name: str,
+    object_ids: NDArray[np.int64],
+    counts: dict[str, dict[str, int]],
+    eligible: NDArray[np.bool_] | None = None,
+) -> NDArray[np.bool_]:
+    keep: NDArray[np.bool_] = (
+        np.ones(len(object_ids), bool) if eligible is None else eligible
+    )
+    if selection is None:
+        return keep
+    before = int(keep.sum())
+    keep = keep & selection.mask(name, object_ids)
+    after = int(keep.sum())
+    counts[name] = {"input": before, "kept": after, "removed": before - after}
+    return keep
 
 
 def override(
@@ -167,6 +189,8 @@ def ho_labels(
 
 
 def training_rows(cfg: EuclidClassicalConfig) -> TrainingRows:
+    selection = load_star_selection(cfg.star_selection) if cfg.star_selection is not None else None
+    selection_counts: dict[str, dict[str, int]] = {}
     rep: dict[str, dict[str, int] | int] = {}
     with h5py.File(cfg.pilot_packet, "r") as h:
         ti, vi, ni = h["train_indices"][:], h["valid_indices"][:], h["test_indices"][:]
@@ -178,9 +202,12 @@ def training_rows(cfg: EuclidClassicalConfig) -> TrainingRows:
         zt, zv = h["train_z"][:].astype(float), h["valid_z"][:].astype(float)
     fvalid_tiles = np.unique(owner[vi])
     known = np.r_[allids[ti], allids[vi]]
+    keep_t = selected_rows(selection, "f_train", train[0], selection_counts)
+    train = (train[0][keep_t], train[1][keep_t], train[2][keep_t])
+    zt = zt[keep_t]
     tv_t, tm_t, hit = override(*train, cfg.translated_f_train)
     rep["F_TRAIN"] = {"n": len(train[0]), "translated": hit}
-    xs, ys, gs, ids = [features(tv_t, tm_t)], [zt], [owner[ti]], [train[0]]
+    xs, ys, gs, ids = [features(tv_t, tm_t)], [zt], [owner[ti][keep_t]], [train[0]]
     cid, ctv, ctm, ctile = packet_rows(cfg.cdfs_packet)
     lab = pd.read_parquet(cfg.cdfs_labels).drop_duplicates("object_id").set_index("object_id")
     keep = np.isin(cid, lab.index.values)
@@ -188,6 +215,7 @@ def training_rows(cfg: EuclidClassicalConfig) -> TrainingRows:
     cz[keep] = lab.loc[cid[keep]].z.to_numpy(float)
     keep &= np.isfinite(cz) & (cz >= 0) & ~np.isin(ctile, fvalid_tiles) & ~np.isin(cid, known)
     known = np.r_[known, cid[keep]]
+    keep = selected_rows(selection, "cdfs", cid, selection_counts, keep)
     a, b, hit = override(cid[keep], ctv[keep], ctm[keep], cfg.translated_cdfs)
     xs.append(features(a, b))
     ys.append(cz[keep])
@@ -205,6 +233,9 @@ def training_rows(cfg: EuclidClassicalConfig) -> TrainingRows:
             & ~np.isin(hid, known)
         )
         known = np.r_[known, hid[keep]]
+        keep = selected_rows(
+            selection, "muse" if fcode == 1 else "hos", hid, selection_counts, keep
+        )
         if fcode == 1:
             a, b, hit = override(hid[keep], htv[keep], htm[keep], cfg.translated_muse)
         else:
@@ -214,11 +245,14 @@ def training_rows(cfg: EuclidClassicalConfig) -> TrainingRows:
         gs.append(htile[keep])
         ids.append(hid[keep])
         rep[name] = {"n": int(keep.sum()), "translated": hit}
+    keep_v = selected_rows(selection, "valid", valid[0], selection_counts)
+    valid = (valid[0][keep_v], valid[1][keep_v], valid[2][keep_v])
+    zv = zv[keep_v]
     vtv, vtm, hit = override(*valid, cfg.translated_f_valid)
     rep["F_VALID"] = {"n": len(valid[0]), "translated": hit}
     xs.append(features(vtv, vtm))
     ys.append(zv)
-    gs.append(owner[vi])
+    gs.append(owner[vi][keep_v])
     ids.append(valid[0])
     xc = np.concatenate([x for x, _ in xs])
     mc = np.concatenate([m for _, m in xs])
@@ -226,25 +260,37 @@ def training_rows(cfg: EuclidClassicalConfig) -> TrainingRows:
     g = np.concatenate(gs)
     ids_all = np.concatenate(ids)
     zval = np.asarray(json.loads(cfg.split_meta.read_text())["zval"]["ids"], np.int64)
+    keep_zval = selected_rows(selection, "zval", zval, selection_counts)
+    zval = zval[keep_zval]
     check(len(np.unique(ids_all)) == len(ids_all), "labelled rows must be unique objects")
     check(np.isin(zval, ids_all).all(), "validation ids must be labelled rows")
     sel = ~np.isin(ids_all, zval)
     xc, mc, y, g = xc[sel], mc[sel], y[sel], g[sel]
     med = np.nanmedian(xc, 0)
     rep["n_train"] = len(y)
+    keep_n = selected_rows(selection, "north", north[0], selection_counts)
+    north = (north[0][keep_n], north[1][keep_n], north[2][keep_n])
     raw: dict[str, tuple[NDArray[np.int64], Features]] = {
         "valid": (valid[0], features(vtv, vtm)),
         "north": (north[0], features(north[1], north[2])),
     }
     for name, path in cfg.predict_sets.items():
         pid, ptv, ptm, _ = packet_rows(path)
-        raw[name] = (pid, features(ptv, ptm))
+        keep_p = selected_rows(selection, name, pid, selection_counts)
+        raw[name] = (pid[keep_p], features(ptv[keep_p], ptm[keep_p]))
 
     def matrix(xm: Features) -> Floats:
         x, m = xm
         out: Floats = np.c_[np.where(np.isfinite(x), x, med[None]), m]
         return out
 
+    selection_meta = None
+    if selection is not None:
+        selection_meta = {
+            "path": str(selection.path),
+            "sha256": selection.sha256,
+            "counts": selection_counts,
+        }
     return TrainingRows(
         x=matrix((xc, mc)),
         y=y,
@@ -252,6 +298,7 @@ def training_rows(cfg: EuclidClassicalConfig) -> TrainingRows:
         sets={k: (v[0], matrix(v[1])) for k, v in raw.items()},
         rows=rep,
         valid_z=zv,
+        star_selection=selection_meta,
     )
 
 
@@ -415,6 +462,8 @@ def run_train(config_path: Path) -> None:
         "log": log,
         "seconds": time.monotonic() - start,
     }
+    if data.star_selection is not None:
+        done["star_selection"] = data.star_selection
     (cfg.out_dir / "complete.json").write_text(json.dumps(done, indent=1, default=float) + "\n")
     logger.info(
         "classical %s: n_train=%d, F-valid NMAD %.4f, %.0f s",

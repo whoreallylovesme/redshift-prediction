@@ -5,15 +5,18 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import h5py
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from lib.utils.utils import check
+
+if TYPE_CHECKING:
+    from photoz.data.star_selection import StarSelection
 
 VALID_REFERENCE = "valid_original_reference"
 NORTH_SETS = ("north", "nb")
@@ -85,6 +88,21 @@ class ReportConfig(BaseModel):
     phosphoros: PhosphorosSource
     phosphoros_zpf: PhosphorosSource
     store_rows: Path
+    star_selection: Path | None = None
+    baseline_tag: str | None = None
+    baseline_pred_dir: Path | None = None
+    baseline_meta_dir: Path | None = None
+
+    @model_validator(mode="after")
+    def complete_baseline(self) -> ReportConfig:
+        baseline = (self.baseline_tag, self.baseline_pred_dir, self.baseline_meta_dir)
+        if any(value is not None for value in baseline) and not all(
+            value is not None for value in baseline
+        ):
+            raise ValueError(
+                "baseline_tag, baseline_pred_dir and baseline_meta_dir belong together"
+            )
+        return self
 
 
 @dataclass
@@ -97,6 +115,20 @@ class SeedStack:
     def mean(self) -> FloatArray:
         out: FloatArray = self.z.mean(0)
         return out
+
+
+def selection_facts(
+    selection: StarSelection, preds: Mapping[str, SeedStack]
+) -> dict[str, Any]:
+    counts = {name: int(len(ids)) for name, ids in selection.ids.items()}
+    return {
+        "path": str(selection.path),
+        "sha256": selection.sha256,
+        "counts": counts,
+        "prediction_counts": {
+            name: int(len(preds[name].ids)) for name in counts if name in preds
+        },
+    }
 
 
 @dataclass
@@ -113,7 +145,13 @@ def run_names(tag: str, seeds: Sequence[int]) -> list[str]:
     return [f"{tag}_{seed}" for seed in sorted(seeds)]
 
 
-def load_predictions(pred_dir: Path, tag: str, seeds: Sequence[int]) -> dict[str, SeedStack]:
+def load_predictions(
+    pred_dir: Path,
+    tag: str,
+    seeds: Sequence[int],
+    *,
+    selection: StarSelection | None = None,
+) -> dict[str, SeedStack]:
     check(len(seeds) > 0, f"no runs for {tag}")
     ids: dict[str, IntArray] = {}
     zs: dict[str, list[FloatArray]] = {}
@@ -125,10 +163,18 @@ def load_predictions(pred_dir: Path, tag: str, seeds: Sequence[int]) -> dict[str
                     continue
                 set_name = key[:-3]
                 set_ids = p[f"{set_name}_object_id"]
+                keep = (
+                    np.ones(len(set_ids), dtype=bool)
+                    if selection is None
+                    else selection.mask(set_name, set_ids)
+                )
+                set_ids = set_ids[keep]
                 ids.setdefault(set_name, set_ids)
                 check(np.array_equal(ids[set_name], set_ids), f"aligned ids in {set_name}")
-                zs.setdefault(set_name, []).append(np.expm1(p[f"{set_name}_base"] + p[key]))
-                ss.setdefault(set_name, []).append(p[f"{set_name}_s"])
+                zs.setdefault(set_name, []).append(
+                    np.expm1(p[f"{set_name}_base"][keep] + p[key][keep])
+                )
+                ss.setdefault(set_name, []).append(p[f"{set_name}_s"][keep])
     return {
         k: SeedStack(ids=ids[k], z=np.stack(zs[k]), s=np.stack(ss[k])) for k in ids
     }
@@ -276,10 +322,18 @@ def hetdex_frame(
     return d[d.stratum == PRIMARY_STRATUM] if include_incomplete else d[keep]
 
 
-def extra_labels(spec: LabelSet) -> tuple[pd.DataFrame, IntArray, NDArray[Any]]:
+def extra_labels(
+    spec: LabelSet,
+    name: str | None = None,
+    *,
+    selection: StarSelection | None = None,
+) -> tuple[pd.DataFrame, IntArray, NDArray[Any]]:
     lt = pd.read_parquet(spec.labels).drop_duplicates("object_id").set_index("object_id")
     ids, tiles = packet_tiles(spec.packet)
     keep = np.isin(ids, lt.index.values)
+    if selection is not None:
+        check(name is not None, "selection requires the extra set name")
+        keep &= selection.mask(str(name), ids)
     return lt, ids[keep], tiles[keep]
 
 
@@ -292,7 +346,9 @@ def sources_frame(
     pub: pd.Series,
     zpf: pd.Series,
     classical: Mapping[str, Mapping[str, pd.Series]],
-    *, include_incomplete: bool = False,
+    *,
+    include_incomplete: bool = False,
+    selection: StarSelection | None = None,
 ) -> pd.DataFrame:
     keys = list(classical)
     north_cl = {k: pd.concat([classical[k][s] for s in NORTH_SETS]) for k in keys}
@@ -312,7 +368,7 @@ def sources_frame(
         )
     ]
     for name, spec in cfg.extra_sets.items():
-        lt, ids, tiles = extra_labels(spec)
+        lt, ids, tiles = extra_labels(spec, name, selection=selection)
         ml = pd.Series(preds[name].mean, index=preds[name].ids).reindex(ids)
         frames.append(
             pd.DataFrame(
@@ -362,6 +418,8 @@ def classical_frames(
     preds: Mapping[str, SeedStack],
     nt: pd.DataFrame,
     classical: Mapping[str, Mapping[str, pd.Series]],
+    *,
+    selection: StarSelection | None = None,
 ) -> tuple[pd.DataFrame, list[tuple[str, dict[str, FloatArray], FloatArray, NDArray[Any]]]]:
     keys = list(classical)
     d = n.join(nt[["tile"]], how="inner")
@@ -370,7 +428,7 @@ def classical_frames(
     d = d[np.isfinite(d[keys]).all(axis=1)]
     sets: list[tuple[str, dict[str, FloatArray], FloatArray, NDArray[Any]]] = []
     for name, spec in cfg.extra_sets.items():
-        lt, ids, tiles = extra_labels(spec)
+        lt, ids, tiles = extra_labels(spec, name, selection=selection)
         frame = {
             "ml": pd.Series(preds[name].mean, index=preds[name].ids).reindex(ids).to_numpy(float),
             **{k: classical[k][name].reindex(ids).to_numpy(float) for k in keys},
@@ -378,9 +436,18 @@ def classical_frames(
         sets.append((name.upper(), frame, lt.loc[ids, spec.column].to_numpy(float), tiles))
     with h5py.File(cfg.packet, "r") as h:
         vi = h["valid_indices"][:]
-        vids, vt = h["object_id"][:][vi], h["owner_tile"][:][vi]
-        zv = h["valid_z"][:].astype(float)
+        packet_ids = h["object_id"][:]
+        keep = (
+            np.ones(len(vi), dtype=bool)
+            if selection is None
+            else selection.mask(VALID_SET, packet_ids[vi])
+        )
+        vi = vi[keep]
+        vids, vt = packet_ids[vi], h["owner_tile"][:][vi]
+        zv = h["valid_z"][:].astype(float)[keep]
     valid = preds[VALID_SET]
+    if selection is not None:
+        check(np.array_equal(valid.ids, vids), "valid ids")
     frame = {
         "ml": pd.Series(valid.mean, index=valid.ids).reindex(vids).to_numpy(float),
         **{k: classical[k][VALID_SET].reindex(vids).to_numpy(float) for k in keys},
@@ -401,11 +468,86 @@ def classical_frames(
     return d, sets
 
 
+def zval_tiles(
+    cfg: ReportConfig, ids: IntArray, *, selection: StarSelection | None = None
+) -> NDArray[Any]:
+    lookup: dict[int, Any] = {}
+
+    def add(object_ids: IntArray, tiles: NDArray[Any]) -> None:
+        for object_id, tile in zip(object_ids, tiles, strict=True):
+            if int(object_id) not in lookup:
+                lookup[int(object_id)] = tile
+
+    with h5py.File(cfg.packet, "r") as handle:
+        train = handle["train_indices"][:]
+        valid = handle["valid_indices"][:]
+        packet_ids = handle["object_id"][:]
+        owner = handle["owner_tile"][:]
+    fvalid_tiles = np.unique(owner[valid])
+    known = set(int(value) for value in packet_ids[np.r_[train, valid]])
+    for name, rows in (("f_train", train), ("valid", valid)):
+        keep = (
+            np.ones(len(rows), dtype=bool)
+            if selection is None
+            else selection.mask(name, packet_ids[rows])
+        )
+        add(packet_ids[rows][keep], owner[rows][keep])
+
+    cdfs_ids, cdfs_owner = packet_tiles(cfg.cdfs_packet)
+    labels = pd.read_parquet(cfg.cdfs_labels).drop_duplicates("object_id").set_index("object_id")
+    keep = np.isin(cdfs_ids, labels.index.values)
+    z = np.full(len(cdfs_ids), np.nan)
+    z[keep] = labels.loc[cdfs_ids[keep], "z"].to_numpy(float)
+    keep &= (
+        np.isfinite(z)
+        & (z >= 0)
+        & ~np.isin(cdfs_owner, fvalid_tiles)
+        & ~np.isin(cdfs_ids, list(known))
+    )
+    if selection is not None:
+        keep &= selection.mask("cdfs", cdfs_ids)
+    add(cdfs_ids[keep], cdfs_owner[keep])
+    known.update(int(value) for value in cdfs_ids[keep])
+
+    ho_ids, ho_owner = packet_tiles(cfg.ho_packet)
+    with np.load(cfg.ho_photometry, allow_pickle=False) as native:
+        positions = {int(value): index for index, value in enumerate(native["object_id"])}
+        fields = native["field_code"][np.asarray([positions[int(value)] for value in ho_ids])]
+    reference = ho_reference(cfg, ho_ids)
+    z = reference.z_reference.to_numpy(float)
+    quality = (
+        (reference.reference_status.to_numpy() == VALID_REFERENCE)
+        & np.isfinite(z)
+        & ~reference.reference_outside_model_grid.to_numpy(bool)
+    )
+    for name, field in (("muse", FIELD_F), ("hos", FIELD_S)):
+        keep = (
+            quality
+            & (fields == field)
+            & (z >= 0)
+            & ~np.isin(ho_owner, fvalid_tiles)
+            & ~np.isin(ho_ids, list(known))
+        )
+        if selection is not None:
+            keep &= selection.mask(name, ho_ids)
+        add(ho_ids[keep], ho_owner[keep])
+        known.update(int(value) for value in ho_ids[keep])
+    check(np.isin(ids, list(lookup)).all(), "zval ids must have packet tiles")
+    return np.array([lookup[int(object_id)] for object_id in ids])
+
+
 def zval_inputs(
-    cfg: ReportConfig, metas: Mapping[str, Mapping[str, Any]], zval: SeedStack
+    cfg: ReportConfig,
+    metas: Mapping[str, Mapping[str, Any]],
+    zval: SeedStack,
+    *,
+    selection: StarSelection | None = None,
 ) -> tuple[FloatArray, dict[str, FloatArray]]:
     first = metas[next(iter(metas))]["zval"]
     ids, z = np.array(first["ids"], np.int64), np.array(first["z"], float)
+    if selection is not None:
+        keep = selection.mask(ZVAL_SET, ids)
+        ids, z = ids[keep], z[keep]
     check(np.array_equal(zval.ids, ids), "zval predictions follow the meta ids")
     poff = phz_values([cfg.phz_lookup, cfg.cdfs_phz, cfg.ho_phz], ids)
     methods = {
@@ -433,17 +575,32 @@ def ho_reference(cfg: ReportConfig, ids: IntArray) -> pd.DataFrame:
     )
 
 
-def field_labels(cfg: ReportConfig, hx: pd.DataFrame) -> dict[str, Sample]:
+def field_labels(
+    cfg: ReportConfig,
+    hx: pd.DataFrame,
+    *,
+    selection: StarSelection | None = None,
+) -> dict[str, Sample]:
     with h5py.File(cfg.packet, "r") as h:
-        idx = np.r_[h["train_indices"][:], h["valid_indices"][:]]
+        train_idx, valid_idx = h["train_indices"][:], h["valid_indices"][:]
+        idx = np.r_[train_idx, valid_idx]
         fz = np.r_[h["train_z"][:].astype(float), h["valid_z"][:].astype(float)]
         vis = json.loads(h.attrs["bands_json"]).index("VIS")
         fflux = h["raw_photometry_flux_ujy"][:][idx, vis]
-        known = h["object_id"][:][idx]
-        fvt = np.unique(h["owner_tile"][:][h["valid_indices"][:]])
+        packet_ids = h["object_id"][:]
+        known = packet_ids[idx]
+        if selection is not None:
+            keep = np.r_[
+                selection.mask("f_train", packet_ids[train_idx]),
+                selection.mask(VALID_SET, packet_ids[valid_idx]),
+            ]
+            idx, fz, fflux = idx[keep], fz[keep], fflux[keep]
+        fvt = np.unique(h["owner_tile"][:][valid_idx])
     cl = pd.read_parquet(cfg.cdfs_labels).drop_duplicates("object_id").set_index("object_id")
     cid, ctl = packet_tiles(cfg.cdfs_packet)
     ck = np.isin(cid, cl.index.values) & ~np.isin(ctl, fvt) & ~np.isin(cid, known)
+    if selection is not None:
+        ck &= selection.mask("cdfs", cid)
     cz = cl.loc[cid[ck]].z.to_numpy(float)
     cz = cz[np.isfinite(cz) & (cz >= 0)]
     with np.load(cfg.ho_photometry, allow_pickle=False) as nat:
@@ -459,11 +616,27 @@ def field_labels(cfg: ReportConfig, hx: pd.DataFrame) -> dict[str, Sample]:
     iv = bands.index("VIS")
     hflux = np.where(valid[:, iv], flux[:, iv], np.nan)
     ok &= ~((fc == FIELD_F) & (np.isin(tiles, fvt) | np.isin(nat_ids, np.r_[known, cid[ck]])))
-    dz = [
-        pd.read_parquet(spec.labels)[spec.column].to_numpy(float)
-        for spec in cfg.extra_sets.values()
-    ]
+    if selection is None:
+        dz = [
+            pd.read_parquet(spec.labels)[spec.column].to_numpy(float)
+            for spec in cfg.extra_sets.values()
+        ]
+    else:
+        ok &= np.isin(
+            nat_ids, np.concatenate([selection.ids["muse"], selection.ids["hos"]])
+        )
+        dz = []
+        for name, spec in cfg.extra_sets.items():
+            lt, ids, _ = extra_labels(spec, name, selection=selection)
+            dz.append(lt.loc[ids, spec.column].to_numpy(float))
     nt_all = pd.read_parquet(cfg.north_labels).drop_duplicates("object_id")
+    if selection is not None:
+        nt_all = nt_all.loc[
+            np.isin(
+                nt_all.object_id,
+                np.concatenate([selection.ids[NORTH_SETS[0]], selection.ids[NORTH_SETS[1]]]),
+            )
+        ]
     f_ok, s_ok = ok & (fc == FIELD_F), ok & (fc == FIELD_S)
     return {
         "F": (np.r_[fz, cz, hz[f_ok]], magnitude(np.r_[fflux, hflux[f_ok]])),
@@ -476,33 +649,71 @@ def field_labels(cfg: ReportConfig, hx: pd.DataFrame) -> dict[str, Sample]:
 
 
 def label_facts(
-    cfg: ReportConfig, meta: Mapping[str, Any], n_common: int, n_hetdex: int
+    cfg: ReportConfig,
+    meta: Mapping[str, Any],
+    n_common: int,
+    n_hetdex: int,
+    *,
+    selection: StarSelection | None = None,
 ) -> dict[str, Any]:
     facts: dict[str, Any] = {}
     with h5py.File(cfg.packet, "r") as h:
         lookup = [
             x.decode() if isinstance(x, bytes) else str(x) for x in h["label_source_lookup"][:]
         ]
+        packet_ids = h["object_id"][:]
+        selected: dict[str, NDArray[np.bool_]] = {}
         for split in ("train", "valid"):
-            c = collections.Counter(h[f"{split}_label_source_code"][:].tolist())
+            split_ids = packet_ids[h[f"{split}_indices"][:]]
+            keep = (
+                np.ones(len(split_ids), dtype=bool)
+                if selection is None
+                else selection.mask("f_train" if split == "train" else VALID_SET, split_ids)
+            )
+            selected[split] = keep
+            codes = h[f"{split}_label_source_code"][:][keep]
+            c = collections.Counter(codes.tolist())
             facts[f"F_{split}_by_source"] = {lookup[k]: int(v) for k, v in sorted(c.items())}
-        facts["F_train_n"], facts["F_valid_n"] = int(len(h["train_z"])), int(len(h["valid_z"]))
+        if selection is None:
+            facts["F_train_n"], facts["F_valid_n"] = int(len(h["train_z"])), int(len(h["valid_z"]))
+        else:
+            facts["F_train_n"] = int(selected["train"].sum())
+            facts["F_valid_n"] = int(selected["valid"].sum())
         facts["bands14"] = json.loads(h.attrs["bands_json"])
     facts["model_deep_counts"], facts["model_n_train"] = meta["deep_counts"], meta["n_train"]
     facts["model_args"] = {k: meta["args"][k] for k in MODEL_ARGS}
     cd = pd.read_parquet(cfg.cdfs_labels)
+    if selection is not None:
+        cd = cd.loc[np.isin(cd.object_id, selection.ids["cdfs"])]
     facts["CDFS_kind"] = {
         "spec(1)": int((cd.kind == 1).sum()),
         "grism(2)": int((cd.kind == 2).sum()),
     }
     nt = pd.read_parquet(cfg.north_labels).drop_duplicates("object_id")
+    if selection is not None:
+        nt = nt.loc[
+            np.isin(
+                nt.object_id,
+                np.concatenate([selection.ids[NORTH_SETS[0]], selection.ids[NORTH_SETS[1]]]),
+            )
+        ]
     by_program = nt.groupby(["source", "program"], dropna=False).size()
     facts["N_labels_by_source_program"] = {f"{s}/{p}": int(v) for (s, p), v in by_program.items()}
     facts["N_subsets"] = nt.subset.value_counts().to_dict()
     facts["N_common_set_n"] = n_common
     for name, spec in cfg.extra_sets.items():
-        facts[f"{name}_n"] = int(len(pd.read_parquet(spec.labels)))
+        labels = pd.read_parquet(spec.labels)
+        if selection is not None:
+            labels = labels.loc[np.isin(labels.object_id, selection.ids[name])]
+        facts[f"{name}_n"] = int(len(labels))
     ref = pd.read_parquet(cfg.ho_reference).drop_duplicates("object_id")
+    if selection is not None:
+        ref = ref.loc[
+            np.isin(
+                ref.object_id,
+                np.concatenate([selection.ids["muse"], selection.ids["hos"]]),
+            )
+        ]
     with np.load(cfg.ho_photometry, allow_pickle=False) as nat:
         fc = dict(zip(nat["object_id"].tolist(), nat["field_code"].tolist(), strict=True))
     ref["field"] = [fc.get(int(o), -1) for o in ref.object_id]
@@ -524,12 +735,19 @@ def label_facts(
 
 
 def eval_blocks(
-    cfg: ReportConfig, preds: Mapping[str, SeedStack], nt: pd.DataFrame
+    cfg: ReportConfig,
+    preds: Mapping[str, SeedStack],
+    nt: pd.DataFrame,
+    *,
+    selection: StarSelection | None = None,
 ) -> list[EvalBlock]:
     with h5py.File(cfg.packet, "r") as h:
         vi = h["valid_indices"][:]
         packet_ids, owner = h["object_id"][:], h["owner_tile"][:]
         zv = h["valid_z"][:].astype(float)
+        if selection is not None:
+            keep_valid = selection.mask(VALID_SET, packet_ids[vi])
+            vi, zv = vi[keep_valid], zv[keep_valid]
     valid = preds[VALID_SET]
     check(np.array_equal(valid.ids, packet_ids[vi]), "valid ids")
     blocks = [
@@ -562,6 +780,9 @@ def eval_blocks(
         blocks.append(north_block(f"N_z_{lo}_{hi}", (zz >= lo) & (zz < hi)))
     ho = preds[HO_SET]
     h_ids, h_tiles = packet_tiles(cfg.ho_packet)
+    if selection is not None:
+        keep_ho = selection.mask(HO_SET, h_ids)
+        h_ids, h_tiles = h_ids[keep_ho], h_tiles[keep_ho]
     check(np.array_equal(h_ids, ho.ids), "ho ids")
     with np.load(cfg.ho_photometry, allow_pickle=False) as nat:
         pos = {int(o): i for i, o in enumerate(nat["object_id"])}
@@ -582,6 +803,9 @@ def eval_blocks(
         d = preds[name]
         lt = pd.read_parquet(spec.labels).drop_duplicates("object_id").set_index("object_id")
         p_ids, p_tiles = packet_tiles(spec.packet)
+        if selection is not None:
+            keep_extra = selection.mask(name, p_ids)
+            p_ids, p_tiles = p_ids[keep_extra], p_tiles[keep_extra]
         check(np.array_equal(p_ids, d.ids), f"{name} ids")
         m = np.isin(d.ids, lt.index.values)
         blocks.append(
@@ -598,9 +822,15 @@ def eval_blocks(
 
 
 def hetdex_inputs(
-    cfg: ReportConfig, h6: SeedStack
+    cfg: ReportConfig,
+    h6: SeedStack,
+    *,
+    selection: StarSelection | None = None,
 ) -> tuple[FloatArray, NDArray[Any], NDArray[Any], dict[str, FloatArray], FloatArray]:
     ids, tiles = packet_tiles(cfg.hetdex_packet)
+    if selection is not None:
+        keep = selection.mask(HETDEX_SET, ids)
+        ids, tiles = ids[keep], tiles[keep]
     check(np.array_equal(h6.ids, ids), "prediction rows = packet rows")
     stratum = pd.read_parquet(cfg.hetdex_meta).set_index("object_id").loc[ids].stratum.to_numpy()
     z = pd.read_parquet(cfg.hetdex_labels).set_index("object_id").loc[ids].z.to_numpy(float)

@@ -1,0 +1,25 @@
+model: euclid_star_selection
+
+out_dir: runs/euclid_clip_p_final_no_stars/selection
+device: cpu
+num_threads: 2
+feature_bundles:
+  - datasets/euclid_q1/classifier/features_fs.npz
+  - datasets/euclid_q1/classifier/features_n.npz
+pfinal_state: models/euclid_q1/p_final/P_final_20261025_state.pt
+normalizers: datasets/euclid_q1/packets/normalizers.json
+table_descriptor: models/euclid_q1/p_final/table_descriptor.npy
+baseline_meta: runs/euclid_clip_p_final/P_final/P_final_20261025.json
+
+packet: datasets/euclid_q1/packets/dataset.h5
+cdfs_packet: datasets/euclid_q1/packets/cdfs.h5
+ho_packet: datasets/euclid_q1/packets/ho.h5
+
+eval_sets:
+  - {name: nb, packet: datasets/euclid_q1/packets/nb.h5}
+  - {name: ho, packet: datasets/euclid_q1/packets/ho.h5}
+  - {name: d2, packet: datasets/euclid_q1/packets/d2.h5}
+  - {name: d3, packet: datasets/euclid_q1/packets/d3.h5}
+  - {name: d4, packet: datasets/euclid_q1/packets/d4.h5}
+  - {name: d5, packet: datasets/euclid_q1/packets/d5.h5}
+  - {name: h6, packet: datasets/euclid_q1/packets/h6.h5}

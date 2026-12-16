@@ -26,6 +26,7 @@ class EuclidClassicalStage(EuclidStage):
 
 
 class EuclidFlowConfig(BaseModel):
+    selection: EuclidStage | None = None
     pretrain: EuclidPretrainStage | None = None
     finetune: EuclidFinetuneStage
     inference: bool = True
